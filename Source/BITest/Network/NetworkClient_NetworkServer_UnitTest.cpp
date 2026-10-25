@@ -3,18 +3,33 @@
 #include "../../BIEngine/Network/NetworkClient.h"
 #include "../../BIEngine/Network/NetworkServer.h"
 
-TEST(NetworkClient_NetworkServer, Connection) {
-	BIEngine::SocketUtil::Init();
-	
+namespace {
+
+class NetworkClient_NetworkServer : public testing::Test {
+protected:
+	void SetUp() override {
+		// SocketUtil returns true on a WinSock error.
+		ASSERT_FALSE(BIEngine::SocketUtil::Init());
+	}
+
+	void TearDown() override {
+		EXPECT_FALSE(BIEngine::SocketUtil::Terminate());
+	}
+};
+
+} // namespace
+
+TEST_F(NetworkClient_NetworkServer, Connection) {
 	BIEngine::NetworkServer server;
-	server.Init(40000);
+	ASSERT_TRUE(server.Init(40000, [](BIEngine::PeerId) {}, [](BIEngine::PeerId) {}));
 	
 	const BIEngine::SocketAddressPtr sockAddr = BIEngine::SocketUtil::CreateIPv4SocketFromString("127.0.0.1:40000");
+	ASSERT_NE(sockAddr, nullptr);
 	BIEngine::NetworkClient client;
-	client.Init(*sockAddr);
+	ASSERT_TRUE(client.Init(*sockAddr, []() {}, []() {}));
 
 	EXPECT_EQ(client.GetState(), BIEngine::NetworkClient::State::SayingHello);
-	EXPECT_EQ(server.GetConnectedClients(), 0);
+	EXPECT_EQ(server.GetConnectedClientsNum(), 0);
 
 	float time = 0.0f;
 	for (int i = 0; i < 10; ++i) {
@@ -25,30 +40,27 @@ TEST(NetworkClient_NetworkServer, Connection) {
 	}
 
 	EXPECT_EQ(client.GetState(), BIEngine::NetworkClient::State::Welcomed);
-	EXPECT_EQ(server.GetConnectedClients(), 1);
-
-	BIEngine::SocketUtil::Terminate();
+	EXPECT_EQ(server.GetConnectedClientsNum(), 1);
 }
 
-TEST(NetworkClient_NetworkServer, MultiplyClientConnection) {
-	BIEngine::SocketUtil::Init();
-
+TEST_F(NetworkClient_NetworkServer, MultiplyClientConnection) {
 	BIEngine::NetworkServer server;
-	server.Init(40000);
+	ASSERT_TRUE(server.Init(40000, [](BIEngine::PeerId) {}, [](BIEngine::PeerId) {}));
 
 	constexpr int CLIENT_NUM = 5;
 
 	const BIEngine::SocketAddressPtr sockAddr = BIEngine::SocketUtil::CreateIPv4SocketFromString("127.0.0.1:40000");
+	ASSERT_NE(sockAddr, nullptr);
 	BIEngine::NetworkClient client[CLIENT_NUM];
 	
 	for (int i = 0; i < CLIENT_NUM; ++i) {
-		client[i].Init(*sockAddr);
+		ASSERT_TRUE(client[i].Init(*sockAddr, []() {}, []() {}));
 	}
 
 	for (int i = 0; i < CLIENT_NUM; ++i) {
 		EXPECT_EQ(client[i].GetState(), BIEngine::NetworkClient::State::SayingHello);
 	}
-	EXPECT_EQ(server.GetConnectedClients(), 0);
+	EXPECT_EQ(server.GetConnectedClientsNum(), 0);
 
 	float time = 0.0f;
 	for (int i = 0; i < 10; ++i) {
@@ -63,23 +75,20 @@ TEST(NetworkClient_NetworkServer, MultiplyClientConnection) {
 	for (int i = 0; i < CLIENT_NUM; ++i) {
 		EXPECT_EQ(client[i].GetState(), BIEngine::NetworkClient::State::Welcomed);
 	}
-	EXPECT_EQ(server.GetConnectedClients(), CLIENT_NUM);
-
-	BIEngine::SocketUtil::Terminate();
+	EXPECT_EQ(server.GetConnectedClientsNum(), CLIENT_NUM);
 }
 
-TEST(NetworkClient_NetworkServer, ClientSendPacket) {
-	BIEngine::SocketUtil::Init();
-
+TEST_F(NetworkClient_NetworkServer, ClientSendPacket) {
 	BIEngine::NetworkServer server;
-	server.Init(40000);
+	ASSERT_TRUE(server.Init(40000, [](BIEngine::PeerId) {}, [](BIEngine::PeerId) {}));
 
 	const BIEngine::SocketAddressPtr sockAddr = BIEngine::SocketUtil::CreateIPv4SocketFromString("127.0.0.1:40000");
+	ASSERT_NE(sockAddr, nullptr);
 	BIEngine::NetworkClient client;
-	client.Init(*sockAddr);
+	ASSERT_TRUE(client.Init(*sockAddr, []() {}, []() {}));
 
 	EXPECT_EQ(client.GetState(), BIEngine::NetworkClient::State::SayingHello);
-	EXPECT_EQ(server.GetConnectedClients(), 0);
+	EXPECT_EQ(server.GetConnectedClientsNum(), 0);
 
 	float time = 0.0f;
 	for (int i = 0; i < 10; ++i) {
@@ -89,52 +98,54 @@ TEST(NetworkClient_NetworkServer, ClientSendPacket) {
 		time += 0.5f;
 	}
 
+	ASSERT_EQ(client.GetState(), BIEngine::NetworkClient::State::Welcomed);
+	ASSERT_EQ(server.GetConnectedClientsNum(), 1);
+	EXPECT_TRUE(server.IsClientConnected(client.GetClientId()));
+
 	constexpr uint32_t PACKET_DATA[] = { 12345, 23455, 12421, 10245, 2454 };
 	constexpr int PACKETS_NUM = sizeof(PACKET_DATA) / sizeof(uint32_t);
 
 	for (int i = 0; i < PACKETS_NUM; ++i) {
 		BIEngine::OutputMemoryBitStream packet;
 		BIEngine::Serialize(packet, PACKET_DATA[i]);
-		client.SendPacket(packet);
+		ASSERT_TRUE(client.SendPacket(packet));
 	}
 
 	server.Update();
 	
 	int cnt = 0;
-	while (BIEngine::UniquePtr<BIEngine::InputMemoryBitStream> pStream = server.ReceivePacket(0)) {
+	while (BIEngine::UniquePtr<BIEngine::InputMemoryBitStream> pStream = server.ReceivePacket(client.GetClientId())) {
 		uint32_t packetData;
 		BIEngine::Deserialize(*pStream, packetData);
+		ASSERT_LT(cnt, PACKETS_NUM);
 		EXPECT_EQ(packetData, PACKET_DATA[cnt]);
 
 		++cnt;
 	}
 
 	EXPECT_EQ(client.GetState(), BIEngine::NetworkClient::State::Welcomed);
-	EXPECT_EQ(server.GetConnectedClients(), 1);
+	EXPECT_EQ(server.GetConnectedClientsNum(), 1);
 	EXPECT_EQ(cnt, PACKETS_NUM);
-
-	BIEngine::SocketUtil::Terminate();
 }
 
-TEST(NetworkClient_NetworkServer, MultiplyClientSendPacket) {
-	BIEngine::SocketUtil::Init();
-
+TEST_F(NetworkClient_NetworkServer, MultiplyClientSendPacket) {
 	BIEngine::NetworkServer server;
-	server.Init(40000);
+	ASSERT_TRUE(server.Init(40000, [](BIEngine::PeerId) {}, [](BIEngine::PeerId) {}));
 
 	constexpr int CLIENT_NUM = 5;
 
 	const BIEngine::SocketAddressPtr sockAddr = BIEngine::SocketUtil::CreateIPv4SocketFromString("127.0.0.1:40000");
+	ASSERT_NE(sockAddr, nullptr);
 	BIEngine::NetworkClient client[CLIENT_NUM];
 
 	for (int i = 0; i < CLIENT_NUM; ++i) {
-		client[i].Init(*sockAddr);
+		ASSERT_TRUE(client[i].Init(*sockAddr, []() {}, []() {}));
 	}
 
 	for (int i = 0; i < CLIENT_NUM; ++i) {
 		EXPECT_EQ(client[i].GetState(), BIEngine::NetworkClient::State::SayingHello);
 	}
-	EXPECT_EQ(server.GetConnectedClients(), 0);
+	EXPECT_EQ(server.GetConnectedClientsNum(), 0);
 
 	float time = 0.0f;
 	for (int i = 0; i < 10; ++i) {
@@ -146,22 +157,29 @@ TEST(NetworkClient_NetworkServer, MultiplyClientSendPacket) {
 		time += 0.5f;
 	}
 
+	ASSERT_EQ(server.GetConnectedClientsNum(), CLIENT_NUM);
+	for (int i = 0; i < CLIENT_NUM; ++i) {
+		ASSERT_EQ(client[i].GetState(), BIEngine::NetworkClient::State::Welcomed);
+		EXPECT_TRUE(server.IsClientConnected(client[i].GetClientId()));
+	}
+
 	constexpr uint32_t PACKET_DATA[] = { 12345, 23455, 12421, 10245, 2454 };
 	constexpr int PACKETS_NUM = sizeof(PACKET_DATA) / sizeof(uint32_t);
 
 	for (int i = 0; i < PACKETS_NUM; ++i) {
 		BIEngine::OutputMemoryBitStream packet;
 		BIEngine::Serialize(packet, PACKET_DATA[i]);
-		client[i].SendPacket(packet);
+		ASSERT_TRUE(client[i].SendPacket(packet));
 	}
 
 	server.Update();
 
 	int cnt = 0;
-	for (int i = 0; i < server.GetConnectedClients(); ++i) {
-		while (BIEngine::UniquePtr<BIEngine::InputMemoryBitStream> pStream = server.ReceivePacket(i)) {
+	for (int i = 0; i < server.GetConnectedClientsNum(); ++i) {
+		while (BIEngine::UniquePtr<BIEngine::InputMemoryBitStream> pStream = server.ReceivePacket(client[i].GetClientId())) {
 			uint32_t packetData;
 			BIEngine::Deserialize(*pStream, packetData);
+			ASSERT_LT(cnt, PACKETS_NUM);
 			EXPECT_EQ(packetData, PACKET_DATA[cnt]);
 
 			++cnt;
@@ -171,24 +189,21 @@ TEST(NetworkClient_NetworkServer, MultiplyClientSendPacket) {
 	for (int i = 0; i < CLIENT_NUM; ++i) {
 		EXPECT_EQ(client[i].GetState(), BIEngine::NetworkClient::State::Welcomed);
 	}
-	EXPECT_EQ(server.GetConnectedClients(), CLIENT_NUM);
+	EXPECT_EQ(server.GetConnectedClientsNum(), CLIENT_NUM);
 	EXPECT_EQ(cnt, PACKETS_NUM);
-
-	BIEngine::SocketUtil::Terminate();
 }
 
-TEST(NetworkClient_NetworkServer, ServerSendPacket) {
-	BIEngine::SocketUtil::Init();
-
+TEST_F(NetworkClient_NetworkServer, ServerSendPacket) {
 	BIEngine::NetworkServer server;
-	server.Init(40000);
+	ASSERT_TRUE(server.Init(40000, [](BIEngine::PeerId) {}, [](BIEngine::PeerId) {}));
 
 	const BIEngine::SocketAddressPtr sockAddr = BIEngine::SocketUtil::CreateIPv4SocketFromString("127.0.0.1:40000");
+	ASSERT_NE(sockAddr, nullptr);
 	BIEngine::NetworkClient client;
-	client.Init(*sockAddr);
+	ASSERT_TRUE(client.Init(*sockAddr, []() {}, []() {}));
 
 	EXPECT_EQ(client.GetState(), BIEngine::NetworkClient::State::SayingHello);
-	EXPECT_EQ(server.GetConnectedClients(), 0);
+	EXPECT_EQ(server.GetConnectedClientsNum(), 0);
 
 	float time = 0.0f;
 	for (int i = 0; i < 10; ++i) {
@@ -198,13 +213,17 @@ TEST(NetworkClient_NetworkServer, ServerSendPacket) {
 		time += 0.5f;
 	}
 
+	ASSERT_EQ(client.GetState(), BIEngine::NetworkClient::State::Welcomed);
+	ASSERT_EQ(server.GetConnectedClientsNum(), 1);
+	EXPECT_TRUE(server.IsClientConnected(client.GetClientId()));
+
 	constexpr uint32_t PACKET_DATA[] = { 12345, 23455, 12421, 10245, 2454 };
 	constexpr int PACKETS_NUM = sizeof(PACKET_DATA) / sizeof(uint32_t);
 
 	for (int i = 0; i < PACKETS_NUM; ++i) {
 		BIEngine::OutputMemoryBitStream packet;
 		BIEngine::Serialize(packet, PACKET_DATA[i]);
-		server.SendPacket(0, packet);
+		ASSERT_TRUE(server.SendPacket(client.GetClientId(), packet));
 	}
 
 	client.Update(time);
@@ -213,37 +232,35 @@ TEST(NetworkClient_NetworkServer, ServerSendPacket) {
 	while (BIEngine::UniquePtr<BIEngine::InputMemoryBitStream> pStream = client.ReceivePacket()) {
 		uint32_t packetData;
 		BIEngine::Deserialize(*pStream, packetData);
+		ASSERT_LT(cnt, PACKETS_NUM);
 		EXPECT_EQ(packetData, PACKET_DATA[cnt]);
 
 		++cnt;
 	}
 
 	EXPECT_EQ(client.GetState(), BIEngine::NetworkClient::State::Welcomed);
-	EXPECT_EQ(server.GetConnectedClients(), 1);
+	EXPECT_EQ(server.GetConnectedClientsNum(), 1);
 	EXPECT_EQ(cnt, PACKETS_NUM);
-
-	BIEngine::SocketUtil::Terminate();
 }
 
-TEST(NetworkClient_NetworkServer, SendPacketSendPacketToMultiplyClient) {
-	BIEngine::SocketUtil::Init();
-
+TEST_F(NetworkClient_NetworkServer, SendPacketSendPacketToMultiplyClient) {
 	BIEngine::NetworkServer server;
-	server.Init(40000);
+	ASSERT_TRUE(server.Init(40000, [](BIEngine::PeerId) {}, [](BIEngine::PeerId) {}));
 
 	constexpr int CLIENT_NUM = 5;
 
 	const BIEngine::SocketAddressPtr sockAddr = BIEngine::SocketUtil::CreateIPv4SocketFromString("127.0.0.1:40000");
+	ASSERT_NE(sockAddr, nullptr);
 	BIEngine::NetworkClient client[CLIENT_NUM];
 
 	for (int i = 0; i < CLIENT_NUM; ++i) {
-		client[i].Init(*sockAddr);
+		ASSERT_TRUE(client[i].Init(*sockAddr, []() {}, []() {}));
 	}
 
 	for (int i = 0; i < CLIENT_NUM; ++i) {
 		EXPECT_EQ(client[i].GetState(), BIEngine::NetworkClient::State::SayingHello);
 	}
-	EXPECT_EQ(server.GetConnectedClients(), 0);
+	EXPECT_EQ(server.GetConnectedClientsNum(), 0);
 
 	float time = 0.0f;
 	for (int i = 0; i < 10; ++i) {
@@ -255,13 +272,19 @@ TEST(NetworkClient_NetworkServer, SendPacketSendPacketToMultiplyClient) {
 		time += 0.5f;
 	}
 
+	ASSERT_EQ(server.GetConnectedClientsNum(), CLIENT_NUM);
+	for (int i = 0; i < CLIENT_NUM; ++i) {
+		ASSERT_EQ(client[i].GetState(), BIEngine::NetworkClient::State::Welcomed);
+		EXPECT_TRUE(server.IsClientConnected(client[i].GetClientId()));
+	}
+
 	constexpr uint32_t PACKET_DATA[] = { 12345, 23455, 12421, 10245, 2454 };
 	constexpr int PACKETS_NUM = sizeof(PACKET_DATA) / sizeof(uint32_t);
 
 	for (int i = 0; i < PACKETS_NUM; ++i) {
 		BIEngine::OutputMemoryBitStream packet;
 		BIEngine::Serialize(packet, PACKET_DATA[i]);
-		server.SendPacket(i, packet);
+		ASSERT_TRUE(server.SendPacket(client[i].GetClientId(), packet));
 	}
 
 	for (int i = 0; i < CLIENT_NUM; ++i) {
@@ -273,6 +296,7 @@ TEST(NetworkClient_NetworkServer, SendPacketSendPacketToMultiplyClient) {
 		while (BIEngine::UniquePtr<BIEngine::InputMemoryBitStream> pStream = client[i].ReceivePacket()) {
 			uint32_t packetData;
 			BIEngine::Deserialize(*pStream, packetData);
+			ASSERT_LT(cnt, PACKETS_NUM);
 			EXPECT_EQ(packetData, PACKET_DATA[cnt]);
 
 			++cnt;
@@ -282,8 +306,6 @@ TEST(NetworkClient_NetworkServer, SendPacketSendPacketToMultiplyClient) {
 	for (int i = 0; i < CLIENT_NUM; ++i) {
 		EXPECT_EQ(client[i].GetState(), BIEngine::NetworkClient::State::Welcomed);
 	}
-	EXPECT_EQ(server.GetConnectedClients(), CLIENT_NUM);
+	EXPECT_EQ(server.GetConnectedClientsNum(), CLIENT_NUM);
 	EXPECT_EQ(cnt, PACKETS_NUM);
-
-	BIEngine::SocketUtil::Terminate();
 }
