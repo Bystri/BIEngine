@@ -31,17 +31,17 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <OutDir>..\..\Test\$(ProjectName)$(Platform)$(Configuration)\</OutDir>
     <IntDir>..\Temp\$(ProjectName)$(Platform)$(Configuration)\</IntDir>
-    <IncludePath>..\BIEngine\3rdParty\imgui;$(IncludePath)</IncludePath>
+    <IncludePath>..\BIEngine\3rdParty\imgui;..\BIEngine\3rdParty\glm;$(IncludePath)</IncludePath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <OutDir>..\..\Test\$(ProjectName)$(Platform)$(Configuration)\</OutDir>
     <IntDir>..\Temp\$(ProjectName)$(Platform)$(Configuration)\</IntDir>
-    <IncludePath>..\BIEngine\3rdParty\imgui;$(IncludePath)</IncludePath>
+    <IncludePath>..\BIEngine\3rdParty\imgui;..\BIEngine\3rdParty\glm;$(IncludePath)</IncludePath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Retail|x64'">
     <OutDir>..\..\Test\$(ProjectName)$(Platform)$(Configuration)\</OutDir>
     <IntDir>..\Temp\$(ProjectName)$(Platform)$(Configuration)\</IntDir>
-    <IncludePath>..\BIEngine\3rdParty\imgui;$(IncludePath)</IncludePath>
+    <IncludePath>..\BIEngine\3rdParty\imgui;..\BIEngine\3rdParty\glm;$(IncludePath)</IncludePath>
   </PropertyGroup>
   <ItemDefinitionGroup />
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">

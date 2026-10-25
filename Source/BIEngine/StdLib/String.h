@@ -250,6 +250,8 @@ public:
    BasicString& AppendVSprintf(const ValueType* pFormat, va_list args);
    BasicString& AppendSprintf(const ValueType* pFormat, ...);
 
+   BasicString& Replace(SizeType pos, SizeType count, const BasicString& str);
+
    Iterator Insert(const Iterator& pos, ValueType ch);
 
    void PopBack();
@@ -646,6 +648,19 @@ inline BasicString<CharT>& BasicString<CharT>::AppendSprintf(const ValueType* pF
    va_start(args, pFormat);
    AppendVSprintf(pFormat, args);
    va_end(args);
+
+   return *this;
+}
+
+template <typename CharT>
+inline typename BasicString<CharT>& BasicString<CharT>::Replace(SizeType pos, SizeType count, const BasicString& str)
+{
+   const BasicString<CharT> rightSubstr = Substr(pos + count);
+
+   Resize(pos);
+
+   *this += str;
+   *this += rightSubstr;
 
    return *this;
 }

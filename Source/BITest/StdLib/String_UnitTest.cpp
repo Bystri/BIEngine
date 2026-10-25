@@ -345,6 +345,14 @@ TEST(String, PopBack) {
 	}
 }
 
+TEST(String, Replace) {
+	BIEngine::String str = "I saw a red car";
+	str.Replace(8, 3, "blue");
+	
+	const char* expectedStrRaw = "I saw a blue car";
+	EXPECT_EQ(str, expectedStrRaw);
+}
+
 TEST(String, Insert) {
 	constexpr int valsNum = 30;
 
