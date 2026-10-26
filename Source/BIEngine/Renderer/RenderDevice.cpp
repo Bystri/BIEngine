@@ -12,7 +12,7 @@ static GLenum renderEnumBlendFuncToGlEnum(RenderDevice::BlendFunc src)
       return static_cast<int>(src);
    }
 
-   return GL_SRC_COLOR + static_cast<char>(src);
+   return GL_SRC_COLOR + static_cast<char>(src) - static_cast<char>(RenderDevice::BlendFunc::SRC_COLOR);
 }
 
 static GLenum renderEnumStencilFuncToGlEnum(RenderDevice::StencilAction action)
