@@ -914,17 +914,17 @@ std::basic_istream<CharT>& Getline(std::basic_istream<CharT>& is, BasicString<Ch
 
    int ioState = std::ios_base::goodbit;
 
-   typename BasicString<CharT>::ValueType ch;
-   while (is.get(ch) && ch != '\0' && ch != '\n') {
+   typename BasicString<CharT>::ValueType ch = {};
+   while (is.get(ch) && ch != '\0' && ch != '\n' && ch != '\r') {
       str += ch;
    }
 
-   if (str.Size() == 0) {
-      ioState |= std::ios_base::failbit;
+   if (is.rdstate() & std::ios_base::eofbit) {
+       ioState |= std::ios_base::eofbit;
    }
 
-   if (is.rdstate() & std::ios_base::eofbit) {
-      ioState |= std::ios_base::eofbit;
+   if (str.Size() == 0 && ch == typename BasicString<CharT>::ValueType{}) {
+      ioState |= std::ios_base::failbit;
    }
 
    is.clear(ioState);

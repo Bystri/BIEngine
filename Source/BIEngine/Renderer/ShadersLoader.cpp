@@ -14,6 +14,11 @@ static String shaderLoaderReadShaderCode(std::istringstream& shaderCode, const S
 {
    String source, line;
    while (Getline(shaderCode, line)) {
+      if (line.Size() == 0)
+      {
+         continue;
+      }
+
       if (line.Substr(0, 8) == "#include") {
          String includePath = line.Substr(9);
 
