@@ -4,7 +4,7 @@
 
 #include "../BIGame/BIFlyCameraSystem.h"
 
-#include "BIEditorController.h"
+#include "../BIGame/BIGameController.h"
 #include "BIScriptExports.h"
 
 class BIEditorApp : public BIEngine::GameApp {
@@ -40,7 +40,7 @@ public:
    virtual void OnUpdate(const BIEngine::GameTimer& gt) override;
    virtual void OnPostRender(const BIEngine::GameTimer& gt) override;
 
-   void SetController(BIEngine::SharedPtr<BIEditorController> controller)
+   void SetController(BIEngine::SharedPtr<BIGameController> controller)
    {
       m_pKeyboardHandler = controller;
       m_pPointerHandler = controller;

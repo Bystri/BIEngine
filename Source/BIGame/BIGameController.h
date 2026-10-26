@@ -13,7 +13,7 @@ public:
    };
 
    BIGameController()
-      : m_currentPointerPos{0.0, 0.0}, m_isKeyPressed()
+      : m_currentPointerPos{0.0, 0.0}, m_isKeyPressed(), m_mouseButtonsStatus(0)
    {
    }
 

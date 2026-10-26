@@ -6,8 +6,6 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\BIEditor.cpp" />
-    <ClCompile Include="..\BIEditorController.cpp" />
-    <ClCompile Include="..\BIEventListener.cpp" />
     <ClCompile Include="..\Widgets\ActorEditorWidget.cpp">
       <Filter>Widgets</Filter>
     </ClCompile>
@@ -23,8 +21,6 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\BIEditor.h" />
-    <ClInclude Include="..\BIEditorController.h" />
-    <ClInclude Include="..\BIEventListener.h" />
     <ClInclude Include="..\Widgets\ActorEditorWidget.h">
       <Filter>Widgets</Filter>
     </ClInclude>

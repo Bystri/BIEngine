@@ -1,8 +1,8 @@
 #pragma once
 
 #include <functional>
-#include <memory>
 
+#include "../../BIEngine/StdLib/SharedPtr.h"
 #include "../../BIEngine/StdLib/String.h"
 #include "../../BIEngine/Renderer/Color.h"
 

@@ -2,13 +2,16 @@
 
 #include <pybind11/embed.h>
 
-#include "BIEventListener.h"
+#include "../BIEngine/Scripting/PythonStateManager.h"
+
+#include "../BIGame/BIEventListener.h"
 
 namespace py = pybind11;
 
 PYBIND11_EMBEDDED_MODULE(BIGInputEvent, m)
 {
    py::class_<EvtData_OnKeyEvent, BIEngine::BaseEventData, BIEngine::SharedPtr<EvtData_OnKeyEvent>> keyEvent(m, "EvtData_OnKeyEvent");
+   keyEvent.def("GetPlayerId", &EvtData_OnKeyEvent::GetPlayerId);
 
    py::enum_<EvtData_OnKeyEvent::Key>(keyEvent, "Key")
       .value("UNKNOWN", EvtData_OnKeyEvent::Key::UNKNOWN)
@@ -67,7 +70,7 @@ PYBIND11_EMBEDDED_MODULE(BIGInputEvent, m)
       .value("TAB", EvtData_OnKeyEvent::Key::TAB)
       .value("BACKSPACE", EvtData_OnKeyEvent::Key::BACKSPACE)
       .value("INSERT", EvtData_OnKeyEvent::Key::INSERT)
-      .value("DELETE", EvtData_OnKeyEvent::Key::DELETE)
+      .value("DELETE", EvtData_OnKeyEvent::Key::DEL)
       .value("RIGHT", EvtData_OnKeyEvent::Key::RIGHT)
       .value("LEFT", EvtData_OnKeyEvent::Key::LEFT)
       .value("DOWN", EvtData_OnKeyEvent::Key::DOWN)

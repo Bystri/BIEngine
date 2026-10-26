@@ -1,6 +1,6 @@
 #include "ActorPickingTechnique.h"
 
-#include "../../BIEngine/EngineCore/Assert.h"
+#include "../../BIEngine/StdLib/Assert.h"
 
 BIEngine::ActorId ActorPickerInfoStorage::GetActorId(const int x, const int y)
 {

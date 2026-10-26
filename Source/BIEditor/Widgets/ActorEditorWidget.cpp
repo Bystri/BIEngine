@@ -83,14 +83,18 @@ public:
    ActorComponentEdit(BIEngine::ActorId actorId, tinyxml2::XMLElement* actorComponentValues, tinyxml2::XMLElement* editorComponentValues)
       : m_actorId(actorId)
    {
-      const char* componentName;
-      editorComponentValues->QueryStringAttribute("name", &componentName);
+      const char* componentName = editorComponentValues->Attribute("name");
+      if (!componentName) {
+         return;
+      }
       m_componentName = componentName;
 
       for (tinyxml2::XMLElement* pNode = editorComponentValues->FirstChildElement(); pNode; pNode = pNode->NextSiblingElement()) {
-         const char *namecstr, *typecstr;
-         pNode->QueryStringAttribute("name", &namecstr);
-         pNode->QueryStringAttribute("type", &typecstr);
+         const char* namecstr = pNode->Attribute("name");
+         const char* typecstr = pNode->Attribute("type");
+         if (!namecstr || !typecstr) {
+            continue;
+         }
          BIEngine::String elementName = namecstr;
          BIEngine::String elementType = typecstr;
 
@@ -129,8 +133,10 @@ ActorEditorWidget::ActorEditorWidget()
    tinyxml2::XMLElement* pComponentsNode = pXmlExtraData->GetRootElement();
    if (pComponentsNode) {
       for (tinyxml2::XMLElement* pNode = pComponentsNode->FirstChildElement(); pNode; pNode = pNode->NextSiblingElement()) {
-         const char* namecstr;
-         pNode->QueryStringAttribute("name", &namecstr);
+         const char* namecstr = pNode->Attribute("name");
+         if (!namecstr) {
+            continue;
+         }
          BIEngine::String elementName = namecstr;
          m_componentsSettings[elementName] = pNode;
       }

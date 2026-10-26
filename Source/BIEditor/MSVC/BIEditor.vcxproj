@@ -20,8 +20,6 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\BIEditor.cpp" />
-    <ClCompile Include="..\BIEditorController.cpp" />
-    <ClCompile Include="..\BIEventListener.cpp" />
     <ClCompile Include="..\Graphics\ActorPickingTechnique.cpp" />
     <ClCompile Include="..\Graphics\SelectedActorOutliner.cpp" />
     <ClCompile Include="..\Widgets\ActorEditorWidget.cpp" />
@@ -29,8 +27,6 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\BIEditor.h" />
-    <ClInclude Include="..\BIEditorController.h" />
-    <ClInclude Include="..\BIEventListener.h" />
     <ClInclude Include="..\BIScriptExports.h" />
     <ClInclude Include="..\Graphics\ActorPickingTechnique.h" />
     <ClInclude Include="..\Graphics\SelectedActorOutliner.h" />
@@ -118,7 +114,7 @@
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>BIEngine.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -136,7 +132,7 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>BIEngine.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Retail|x64'">
@@ -154,9 +150,17 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>BIEngine.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\BIGame\MSVC\BIGame.vcxproj">
+      <Project>{3C07E7ED-5C5D-4F40-B6DF-34C690F758BE}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\BIEngine\MSVC\BIEngine\BIEngine.vcxproj">
+      <Project>{E430C56E-A72C-41D9-BDBC-F2EA006A93CC}</Project>
+    </ProjectReference>
+  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>

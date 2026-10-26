@@ -72,6 +72,7 @@ bool BIEditorLogic::Init()
    m_pPhysics3D->Initialize();
 
    BIEngine::SharedPtr<BIEditorHumanView> humanView = BIEngine::MakeShared<BIEditorHumanView>(BIEngine::g_pApp->m_options.screenWidth, BIEngine::g_pApp->m_options.screenHeight);
+   humanView->Init();
    AddGameView(humanView);
 
    // Загружаем стартовый мир
@@ -87,6 +88,7 @@ void BIEditorLogic::OnUpdate(BIEngine::GameTimer& gt)
 
 BIEditorHumanView::BIEditorHumanView(unsigned int screenWidth, unsigned int screenHeight)
    : BIEngine::HumanView(screenWidth, screenHeight),
+     m_pFlyCameraSystem(nullptr),
      m_pActorEditorWidget(nullptr),
      m_wasCtrlButtonProcessed(false),
      m_bIsWindowFocused(false)
@@ -108,12 +110,12 @@ static BIEngine::SharedPtr<BIEngine::Skybox> humanViewCreateSkybox()
       return nullptr;
    }
 
-   const char* vertexShaderPath;
-   const char* fragmentShaderPath;
+   const char* vertexShaderPath = nullptr;
+   const char* fragmentShaderPath = nullptr;
    pSkyboxSettingsNode->QueryStringAttribute("vertexShaderPath", &vertexShaderPath);
    pSkyboxSettingsNode->QueryStringAttribute("fragmentShaderPath", &fragmentShaderPath);
 
-   if (strlen(vertexShaderPath) == 0 || strlen(fragmentShaderPath) == 0) {
+   if (!vertexShaderPath || !fragmentShaderPath || strlen(vertexShaderPath) == 0 || strlen(fragmentShaderPath) == 0) {
       return nullptr;
    }
 
@@ -136,10 +138,10 @@ static BIEngine::SharedPtr<BIEngine::Skybox> humanViewCreateSkybox()
    int height = -1;
 
    for (int i = 0; i < faces.Size(); ++i) {
-      const char* cubemapTexturePath;
+      const char* cubemapTexturePath = nullptr;
       pSkyboxSettingsNode->QueryStringAttribute(faces[i].CStr(), &cubemapTexturePath);
 
-      if (strlen(cubemapTexturePath) == 0) {
+      if (!cubemapTexturePath || strlen(cubemapTexturePath) == 0) {
          return nullptr;
       }
 
@@ -217,10 +219,12 @@ bool BIEditorHumanView::Init()
 
    m_pScene->AddRenderPass(pWorldRenderPass);
 
-   BIEngine::SharedPtr<BIEditorController> pGameController = BIEngine::MakeShared<BIEditorController>();
+   BIEngine::SharedPtr<BIGameController> pGameController = BIEngine::MakeShared<BIGameController>();
    SetController(pGameController);
 
    m_pFlyCameraSystem = new BIFlyCameraSystem(m_pScene->GetCamera(), pGameController);
+
+   return true;
 }
 
 void BIEditorHumanView::Shutdown()
@@ -438,7 +442,7 @@ static void editorHumanViewUpdateDuplicateActorName(BIEngine::String& name)
    ++num;
 
    numStr = BIEngine::ToString(num);
-   name.replace(pos + 1, numStr.Size(), numStr.CStr());
+   name.Replace(pos + 1, name.Size() - pos - 1, numStr.CStr());
 }
 
 void BIEditorHumanView::duplicateActor()
