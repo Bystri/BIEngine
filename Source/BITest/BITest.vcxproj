@@ -44,6 +44,14 @@
     <IncludePath>..\BIEngine\3rdParty\imgui;..\BIEngine\3rdParty\glm;$(IncludePath)</IncludePath>
   </PropertyGroup>
   <ItemDefinitionGroup />
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>..\BIEngine\3rdParty\tinyxml2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <AdditionalLibraryDirectories>..\BIEngine\3rdParty\Python310\libs;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
@@ -115,6 +123,7 @@
     <ClCompile Include="..\BIEngine\Network\Socket.cpp" />
     <ClCompile Include="..\BIEngine\StdLib\Assert.cpp" />
     <ClCompile Include="..\BIEngine\Utilities\Logger.cpp" />
+    <ClCompile Include="Actors\TransformComponent_UnitTest.cpp" />
     <ClCompile Include="Math\Spline_UnitTest.cpp" />
     <ClCompile Include="Math\Math_UnitTest.cpp" />
     <ClCompile Include="Math\Matrix_UnitTest.cpp" />
@@ -182,10 +191,32 @@
     <ClInclude Include="..\BIEngine\StdLib\Utility.h" />
     <ClInclude Include="..\BIEngine\Utilities\Logger.h" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\BIEngine\MSVC\BIEngine\BIEngine.vcxproj">
+      <Project>{E430C56E-A72C-41D9-BDBC-F2EA006A93CC}</Project>
+    </ProjectReference>
+  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
     <Import Project="..\BIEngine\MSVC\packages\Microsoft.googletest.v140.windesktop.msvcstl.static.rt-dyn.1.8.1.8\build\native\Microsoft.googletest.v140.windesktop.msvcstl.static.rt-dyn.targets" Condition="Exists('..\BIEngine\MSVC\packages\Microsoft.googletest.v140.windesktop.msvcstl.static.rt-dyn.1.8.1.8\build\native\Microsoft.googletest.v140.windesktop.msvcstl.static.rt-dyn.targets')" />
   </ImportGroup>
+  <Target Name="CopyEngineTestRuntime" AfterTargets="Build">
+    <PropertyGroup>
+      <EngineTestRuntimeConfiguration Condition="'$(Configuration)'=='Debug'">Debug</EngineTestRuntimeConfiguration>
+      <EngineTestRuntimeConfiguration Condition="'$(Configuration)'!='Debug'">Release</EngineTestRuntimeConfiguration>
+      <EngineTestAssimpSuffix Condition="'$(Configuration)'=='Debug'">d</EngineTestAssimpSuffix>
+    </PropertyGroup>
+    <ItemGroup>
+      <EngineTestRuntime Include="..\BIEngine\3rdParty\Python310\python310.dll" />
+      <EngineTestRuntime Include="..\BIEngine\3rdParty\FMOD-2.03\core\lib\x64\fmod.dll" />
+      <EngineTestRuntime Include="..\BIEngine\3rdParty\irrKlang\bin\winx64-visualStudio\irrKlang.dll" />
+      <EngineTestRuntime Include="..\BIEngine\3rdParty\Chipmunk-7.0.3\src\$(EngineTestRuntimeConfiguration)\chipmunk.dll" />
+      <EngineTestRuntime Include="..\BIEngine\3rdParty\luaplus51-all\build2017\x64\$(EngineTestRuntimeConfiguration)\luaplus51-1201.dll" />
+      <EngineTestRuntime Include="..\BIEngine\3rdParty\freetype-2.10.0\objs\x64\$(EngineTestRuntimeConfiguration)\freetype.dll" />
+      <EngineTestRuntime Include="..\BIEngine\3rdParty\assimp-5.3.1\build\bin\$(EngineTestRuntimeConfiguration)\assimp-vc143-mt$(EngineTestAssimpSuffix).dll" />
+    </ItemGroup>
+    <Copy SourceFiles="@(EngineTestRuntime)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
   <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
     <PropertyGroup>
       <ErrorText>This project references NuGet package(s) that are missing on this computer. Use NuGet Package Restore to download them.  For more information, see http://go.microsoft.com/fwlink/?LinkID=322105. The missing file is {0}.</ErrorText>

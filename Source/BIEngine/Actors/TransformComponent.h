@@ -18,8 +18,7 @@ public:
    TransformComponent()
       : m_localPos(0.0f), m_localRot(0.0f), m_localSize(1.0f),
         m_worldPos(0.0f), m_worldRot(0.0f), m_worldSize(1.0f),
-        m_worldTransform(1.0f), m_localTransform(1.0f),
-        m_localToWorld(1.0f), m_worldToLocal(1.0f) {}
+        m_worldTransform(1.0f), m_localTransform(1.0f) {}
 
    virtual bool Init(tinyxml2::XMLElement* pData);
 
@@ -61,15 +60,12 @@ public:
 
    const glm::mat4& GetWorldTransformMatrix() const { return m_worldTransform; }
 
-   const glm::mat4& GetWorldToLocalTransformMatrix() const { return m_worldToLocal; }
+   glm::mat4 GetWorldToLocalTransformMatrix() const { return glm::inverse(m_worldTransform); }
 
    const glm::mat4& GetLocalTransformMatrix() const { return m_localTransform; }
-
-   const glm::mat4& GetLocalToWorldTransformMatrix() const { return m_localToWorld; }
-
 private:
-   void recalculateLocalTransformMatrix();
-   void recalculateWorldTransformMatrix();
+   glm::mat4 recalculateLocalTransformMatrix();
+   glm::mat4 recalculateWorldTransformMatrix();
    void updateWorldTransformMatrix();
    void applyWorldTransformMatrix(const glm::mat4& trans);
    void applyLocalTransformMatrix(const glm::mat4& trans);
@@ -77,8 +73,6 @@ private:
 private:
    glm::mat4 m_worldTransform;
    glm::mat4 m_localTransform;
-   glm::mat4 m_worldToLocal;
-   glm::mat4 m_localToWorld;
 
    glm::vec3 m_worldPos;
    glm::vec3 m_worldRot;

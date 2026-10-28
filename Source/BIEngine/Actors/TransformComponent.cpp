@@ -49,7 +49,7 @@ bool TransformComponent::Init(tinyxml2::XMLElement* pData)
       SetLocalRotation(glm::vec3(x, y, z));
    }
 
-   recalculateLocalTransformMatrix();
+   m_localTransform = recalculateLocalTransformMatrix();
    updateWorldTransformMatrix();
 
    return true;
@@ -88,113 +88,41 @@ void TransformComponent::OnUpdate(const GameTimer& gt)
 void TransformComponent::SetLocalPosition(const glm::vec3& pos)
 {
    m_localPos = pos;
-
-   if (GetOwner()->GetParent()) {
-      SharedPtr<TransformComponent> pTransformComponent = GetOwner()->GetParent()->GetComponent<TransformComponent>(TransformComponent::g_CompId).Lock();
-
-      if (pTransformComponent != nullptr) {
-         m_worldPos = pTransformComponent->GetLocalToWorldTransformMatrix() * glm::vec4(m_localPos, 1.0f);
-         recalculateWorldTransformMatrix();
-         recalculateLocalTransformMatrix();
-         return;
-      }
-   }
-
-   m_worldPos = m_localPos;
-   recalculateWorldTransformMatrix();
-   recalculateLocalTransformMatrix();
+   m_localTransform = recalculateLocalTransformMatrix();
+   updateWorldTransformMatrix();
 }
 
 void TransformComponent::SetLocalRotation(const glm::vec3& rot)
 {
    m_localRot = rot;
-
-   if (GetOwner()->GetParent()) {
-      SharedPtr<TransformComponent> pTransformComponent = GetOwner()->GetParent()->GetComponent<TransformComponent>(TransformComponent::g_CompId).Lock();
-
-      if (pTransformComponent != nullptr) {
-         m_worldRot = pTransformComponent->GetLocalToWorldTransformMatrix() * glm::vec4(m_localRot, 1.0f);
-         recalculateWorldTransformMatrix();
-         recalculateLocalTransformMatrix();
-         return;
-      }
-   }
-
-   m_worldRot = m_localRot;
-   recalculateWorldTransformMatrix();
-   recalculateLocalTransformMatrix();
+   m_localTransform = recalculateLocalTransformMatrix();
+   updateWorldTransformMatrix();
 }
 
 void TransformComponent::SetLocalSize(const glm::vec3& size)
 {
    m_localSize = size;
-
-   if (GetOwner()->GetParent()) {
-      SharedPtr<TransformComponent> pTransformComponent = GetOwner()->GetParent()->GetComponent<TransformComponent>(TransformComponent::g_CompId).Lock();
-
-      if (pTransformComponent != nullptr) {
-         m_worldSize = pTransformComponent->GetLocalToWorldTransformMatrix() * glm::vec4(m_localSize, 1.0f);
-         recalculateWorldTransformMatrix();
-         recalculateLocalTransformMatrix();
-         return;
-      }
-   }
-
-   m_worldSize = m_localSize;
-   recalculateWorldTransformMatrix();
-   recalculateLocalTransformMatrix();
+   m_localTransform = recalculateLocalTransformMatrix();
+   updateWorldTransformMatrix();
 }
 
 void TransformComponent::SetLocalTransformMatrix(const glm::mat4& trans)
 {
-   glm::quat qRotation;
-   glm::vec3 translation;
-   glm::vec3 skew;
-   glm::vec4 perspective;
-   glm::decompose(trans, m_localSize, qRotation, m_localPos, skew, perspective);
-
-   m_localRot = glm::eulerAngles(qRotation);
-   m_localRot.x = glm::degrees(m_localRot.x);
-   m_localRot.y = glm::degrees(m_localRot.y);
-   m_localRot.z = glm::degrees(m_localRot.z);
-
-   m_localTransform = trans;
+   applyLocalTransformMatrix(trans);
+   updateWorldTransformMatrix();
 }
 
 void TransformComponent::SetWorldTransformMatrix(const glm::mat4& trans)
 {
-   glm::quat qRotation;
-   glm::vec3 translation;
-   glm::vec3 skew;
-   glm::vec4 perspective;
-   glm::decompose(trans, m_worldSize, qRotation, m_worldPos, skew, perspective);
-
-   m_worldRot = glm::eulerAngles(qRotation);
-   m_worldRot.x = glm::degrees(m_worldRot.x);
-   m_worldRot.y = glm::degrees(m_worldRot.y);
-   m_worldRot.z = glm::degrees(m_worldRot.z);
-
-   m_worldTransform = trans;
-
-
+   glm::mat4 localTransform = trans;
    if (GetOwner()->GetParent()) {
-      SharedPtr<TransformComponent> pTransformComponent = GetOwner()->GetParent()->GetComponent<TransformComponent>(TransformComponent::g_CompId).Lock();
-
-      if (pTransformComponent != nullptr) {
-         m_localPos = pTransformComponent->GetWorldTransformMatrix() * glm::vec4(m_worldPos, 1.0f);
-         m_localRot = pTransformComponent->GetWorldTransformMatrix() * glm::vec4(m_worldRot, 1.0f);
-         m_localSize = pTransformComponent->GetWorldTransformMatrix() * glm::vec4(m_worldSize, 1.0f);
-         recalculateLocalTransformMatrix();
-         recalculateWorldTransformMatrix();
-         return;
+      auto pParentTransform = GetOwner()->GetParent()->GetComponent<TransformComponent>(TransformComponent::g_CompId).Lock();
+      if (pParentTransform) {
+         localTransform = pParentTransform->GetWorldToLocalTransformMatrix() * trans;
       }
    }
 
-   m_localPos = m_worldPos;
-   m_localRot = m_worldRot;
-   m_localSize = m_worldSize;
-   recalculateLocalTransformMatrix();
-   recalculateWorldTransformMatrix();
+   SetLocalTransformMatrix(localTransform);
 }
 
 glm::vec3 TransformComponent::GetDir() const
@@ -229,65 +157,26 @@ glm::vec3 TransformComponent::GetRight() const
 
 void TransformComponent::SetPosition(const glm::vec3& pos)
 {
-   m_worldPos = pos;
-
-   if (GetOwner()->GetParent()) {
-      SharedPtr<TransformComponent> pTransformComponent = GetOwner()->GetParent()->GetComponent<TransformComponent>(TransformComponent::g_CompId).Lock();
-
-      if (pTransformComponent != nullptr) {
-         m_localPos = pTransformComponent->GetWorldToLocalTransformMatrix() * glm::vec4(m_worldPos, 1.0f);
-         recalculateLocalTransformMatrix();
-         recalculateLocalTransformMatrix();
-         return;
-      }
-   }
-
-   m_localPos = m_worldPos;
-   recalculateLocalTransformMatrix();
-   recalculateLocalTransformMatrix();
+   glm::mat4 worldTransform = m_worldTransform;
+   worldTransform[3] = glm::vec4(pos, 1.0f);
+   SetWorldTransformMatrix(worldTransform);
 }
 
 void TransformComponent::SetRotation(const glm::vec3& rot)
 {
    m_worldRot = rot;
-
-   if (GetOwner()->GetParent()) {
-      SharedPtr<TransformComponent> pTransformComponent = GetOwner()->GetParent()->GetComponent<TransformComponent>(TransformComponent::g_CompId).Lock();
-
-      if (pTransformComponent != nullptr) {
-         m_localRot = pTransformComponent->GetWorldToLocalTransformMatrix() * glm::vec4(m_worldRot, 1.0f);
-         recalculateLocalTransformMatrix();
-         recalculateWorldTransformMatrix();
-         return;
-      }
-   }
-
-   m_localRot = m_worldRot;
-   recalculateLocalTransformMatrix();
-   recalculateWorldTransformMatrix();
+   m_worldTransform = recalculateWorldTransformMatrix();
+   SetWorldTransformMatrix(m_worldTransform);
 }
 
 void TransformComponent::SetSize(const glm::vec3& size)
 {
    m_worldSize = size;
-
-   if (GetOwner()->GetParent()) {
-      SharedPtr<TransformComponent> pTransformComponent = GetOwner()->GetParent()->GetComponent<TransformComponent>(TransformComponent::g_CompId).Lock();
-
-      if (pTransformComponent != nullptr) {
-         m_localSize = pTransformComponent->GetWorldToLocalTransformMatrix() * glm::vec4(m_worldSize, 1.0f);
-         recalculateLocalTransformMatrix();
-         recalculateLocalTransformMatrix();
-         return;
-      }
-   }
-
-   m_localSize = m_worldSize;
-   recalculateLocalTransformMatrix();
-   recalculateLocalTransformMatrix();
+   m_worldTransform = recalculateWorldTransformMatrix();
+   SetWorldTransformMatrix(m_worldTransform);
 }
 
-void TransformComponent::recalculateLocalTransformMatrix()
+glm::mat4 TransformComponent::recalculateLocalTransformMatrix()
 {
    const glm::mat4 transformX = glm::rotate(glm::mat4(1.0f), glm::radians(m_localRot.x), glm::vec3(1.0f, 0.0f, 0.0f));
    const glm::mat4 transformY = glm::rotate(glm::mat4(1.0f), glm::radians(m_localRot.y), glm::vec3(0.0f, 1.0f, 0.0f));
@@ -296,14 +185,12 @@ void TransformComponent::recalculateLocalTransformMatrix()
    const glm::mat4 roationMatrix = transformZ * transformY * transformX;
 
    // translation * rotation * scale
-   m_localTransform = glm::translate(glm::mat4(1.0f), m_localPos) *
+   return glm::translate(glm::mat4(1.0f), m_localPos) *
                       roationMatrix *
                       glm::scale(glm::mat4(1.0f), m_localSize);
-
-   m_localToWorld = glm::inverse(m_localTransform);
 }
 
-void TransformComponent::recalculateWorldTransformMatrix()
+glm::mat4 TransformComponent::recalculateWorldTransformMatrix()
 {
    const glm::mat4 transformX = glm::rotate(glm::mat4(1.0f), glm::radians(m_worldRot.x), glm::vec3(1.0f, 0.0f, 0.0f));
    const glm::mat4 transformY = glm::rotate(glm::mat4(1.0f), glm::radians(m_worldRot.y), glm::vec3(0.0f, 1.0f, 0.0f));
@@ -312,11 +199,10 @@ void TransformComponent::recalculateWorldTransformMatrix()
    const glm::mat4 roationMatrix = transformZ * transformY * transformX;
 
    // translation * rotation * scale
-   m_worldTransform = glm::translate(glm::mat4(1.0f), m_worldPos) *
+   return glm::translate(glm::mat4(1.0f), m_worldPos) *
                       roationMatrix *
                       glm::scale(glm::mat4(1.0f), m_worldSize);
 
-   m_worldToLocal = glm::inverse(m_worldTransform);
 }
 
 void TransformComponent::updateWorldTransformMatrix()
@@ -349,7 +235,6 @@ void TransformComponent::applyWorldTransformMatrix(const glm::mat4& trans)
    m_worldRot.y = glm::degrees(m_worldRot.y);
    m_worldRot.z = glm::degrees(m_worldRot.z);
 
-   m_worldToLocal = glm::inverse(trans);
 }
 
 void TransformComponent::applyLocalTransformMatrix(const glm::mat4& trans)
@@ -365,7 +250,7 @@ void TransformComponent::applyLocalTransformMatrix(const glm::mat4& trans)
    m_localRot.y = glm::degrees(m_localRot.y);
    m_localRot.z = glm::degrees(m_localRot.z);
 
-   m_worldTransform = glm::inverse(trans);
+   m_localTransform = trans;
 }
 
 } // namespace BIEngine
