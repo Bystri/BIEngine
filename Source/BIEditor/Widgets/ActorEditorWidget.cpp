@@ -126,7 +126,6 @@ private:
 };
 
 ActorEditorWidget::ActorEditorWidget()
-   : m_currentActorId(-1)
 {
    auto pXmlExtraData = BIEngine::StaticPointerCast<BIEngine::XmlExtraData>(BIEngine::ResCache::Get()->GetHandle("editor/components.xml")->GetExtra());
 
@@ -145,11 +144,11 @@ ActorEditorWidget::ActorEditorWidget()
 
 void ActorEditorWidget::SetCurrentEditableActorId(BIEngine::ActorId actorId)
 {
-   if (m_currentActorId == actorId) {
+   if (m_selectedActorId == actorId) {
       return;
    }
 
-   m_currentActorId = actorId;
+   m_selectedActorId = actorId;
 
    for (int i = 0; i < m_actorComponentEdits.Size(); ++i) {
       delete m_actorComponentEdits[i];
@@ -157,7 +156,7 @@ void ActorEditorWidget::SetCurrentEditableActorId(BIEngine::ActorId actorId)
 
    m_actorComponentEdits.Clear();
 
-   BIEngine::SharedPtr<BIEngine::Actor> pActor = BIEngine::g_pApp->m_pGameLogic->GetActor(m_currentActorId);
+   BIEngine::SharedPtr<BIEngine::Actor> pActor = BIEngine::g_pApp->m_pGameLogic->GetActor(m_selectedActorId);
 
    tinyxml2::XMLDocument actorXmlDoc;
    tinyxml2::XMLElement* const pActorElement = pActor->ToXML(&actorXmlDoc);
@@ -168,21 +167,21 @@ void ActorEditorWidget::SetCurrentEditableActorId(BIEngine::ActorId actorId)
       auto itr = m_componentsSettings.Find(pNode->Name());
 
       if (itr != m_componentsSettings.End()) {
-         m_actorComponentEdits.PushBack(new ActorComponentEdit(m_currentActorId, pNode, m_componentsSettings[pNode->Name()]));
+         m_actorComponentEdits.PushBack(new ActorComponentEdit(m_selectedActorId, pNode, m_componentsSettings[pNode->Name()]));
       }
    }
 }
 
 void ActorEditorWidget::Show()
 {
-   BIEngine::SharedPtr<BIEngine::Actor> pActor = BIEngine::g_pApp->m_pGameLogic->GetActor(m_currentActorId);
+   BIEngine::SharedPtr<BIEngine::Actor> pActor = BIEngine::g_pApp->m_pGameLogic->GetActor(m_selectedActorId);
 
    tinyxml2::XMLDocument actorXmlDoc;
    tinyxml2::XMLElement* const pActorElement = pActor->ToXML(&actorXmlDoc);
    actorXmlDoc.LinkEndChild(pActorElement);
 
    if (ImGui::Begin("Actor Editor")) {
-      ImGui::PushID(m_currentActorId);
+      ImGui::PushID(m_selectedActorId);
 
       for (int i = 0; i < m_actorComponentEdits.Size(); ++i) {
          m_actorComponentEdits[i]->Show();

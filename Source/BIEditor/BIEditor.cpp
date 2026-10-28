@@ -295,13 +295,14 @@ void BIEditorHumanView::OnPostRender(const BIEngine::GameTimer& gt)
          mousePos.x -= screenPos.x;
          mousePos.y = screenPos.y - mousePos.y;
 
-         BIEngine::ActorId selectedId = BIEngine::Actor::INVALID_ACTOR_ID;
+         BIEngine::ActorId hoveredId = BIEngine::Actor::INVALID_ACTOR_ID;
          if (BIEngine::SharedPtr<ActorPickerInfoStorage> spt = m_pActorPickerInfoStorage.Lock()) {
-            selectedId = spt->GetActorId(mousePos.x, mousePos.y);
+             hoveredId = spt->GetActorId(mousePos.x, mousePos.y);
+             m_pActorEditorWidget->SetHoveredActorId(hoveredId);
          }
 
-         if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && selectedId != BIEngine::Actor::INVALID_ACTOR_ID) {
-            m_pActorEditorWidget->SetCurrentEditableActorId(selectedId);
+         if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && hoveredId != BIEngine::Actor::INVALID_ACTOR_ID) {
+            m_pActorEditorWidget->SetCurrentEditableActorId(hoveredId);
          }
       }
 

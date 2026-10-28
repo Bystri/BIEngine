@@ -14,13 +14,16 @@ class ActorEditorWidget {
 public:
    ActorEditorWidget();
 
-   BIEngine::ActorId GetCurrentSelectedActorId() const { return m_currentActorId; }
+   BIEngine::ActorId GetCurrentSelectedActorId() const { return m_selectedActorId; }
+   BIEngine::ActorId GetHoveredActorId() const { return m_hoveredActorId; }
 
    void SetCurrentEditableActorId(BIEngine::ActorId actorId);
+   void SetHoveredActorId(BIEngine::ActorId actorId) { m_hoveredActorId = actorId; }
    void Show();
 
 private:
-   BIEngine::ActorId m_currentActorId;
+   BIEngine::ActorId m_selectedActorId = BIEngine::Actor::INVALID_ACTOR_ID;
+   BIEngine::ActorId m_hoveredActorId = BIEngine::Actor::INVALID_ACTOR_ID;
    BIEngine::DynamicArray<ActorComponentEdit*> m_actorComponentEdits;
 
    BIEngine::HashMap<BIEngine::String, tinyxml2::XMLElement*> m_componentsSettings;
