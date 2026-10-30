@@ -275,14 +275,15 @@ void BIEditorHumanView::OnPostRender(const BIEngine::GameTimer& gt)
    BIEngine::HumanView::OnPostRender(gt);
 
 
+   m_pActorEditorWidget->SetHoveredActorId(BIEngine::Actor::INVALID_ACTOR_ID);
    ImGui::SetNextWindowContentSize(ImVec2(m_screenWidth, m_screenHeight));
-   ImGui::Begin("Scene");
+   if (ImGui::Begin("Scene")) {
    {
-      ImGui::BeginChild("GameRender");
-
-      ImGui::Image(
-         (ImTextureID)m_pGameRenderTargetColorBuffer->GetId(),
-         ImGui::GetContentRegionAvail(),
+      if (ImGui::BeginChild("GameRender")) {
+         const ImVec2 available = ImGui::GetContentRegionAvail();
+         if (available.x > 0 && available.y > 0) {
+            ImGui::Image((ImTextureID)m_pGameRenderTargetColorBuffer->GetId(), 
+                available, 
          ImVec2(0, 1),
          ImVec2(1, 0));
 
@@ -305,7 +306,8 @@ void BIEditorHumanView::OnPostRender(const BIEngine::GameTimer& gt)
             m_pActorEditorWidget->SetCurrentEditableActorId(hoveredId);
          }
       }
-
+         }
+      }
       ImGui::EndChild();
    }
    ImGui::End();
@@ -345,9 +347,9 @@ void BIEditorHumanView::showSceneTree()
          showActorTreeNode(actor.second);
       }
 
+   }
       ImGui::End();
    }
-}
 
 void BIEditorHumanView::showActorTreeNode(BIEngine::SharedPtr<BIEngine::Actor> pActor)
 {
