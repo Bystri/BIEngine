@@ -9,13 +9,13 @@
 
 #include "NumEditWidget.h"
 
-class VecEdit {
+class ActorComponentEditVec {
 public:
-   VecEdit(const BIEngine::String& componentName, const BIEngine::String& settingName, BIEngine::ActorId actorId, tinyxml2::XMLElement* pActorValues)
+   ActorComponentEditVec(const BIEngine::String& componentName, const BIEngine::String& settingName, BIEngine::ActorId actorId, tinyxml2::XMLElement* pActorValues)
       : m_settingName(settingName), m_actorId(actorId)
    {
       int i = 0;
-      for (auto pAttribute = pActorValues->FirstAttribute(); pAttribute; pAttribute = pAttribute->Next()) {
+      for (auto pAttribute = pActorValues->FirstAttribute(); pAttribute && i < 3; pAttribute = pAttribute->Next()) {
          m_editWidgets[i].SetValue(pAttribute->FloatValue());
 
          BIEngine::String parameterName = pAttribute->Name();
@@ -29,9 +29,16 @@ public:
       }
    }
 
-   void Show()
+   void Show(tinyxml2::XMLElement* values)
    {
       if (ImGui::TreeNodeEx(m_settingName.CStr(), ImGuiTreeNodeFlags_DefaultOpen)) {
+         int index = 0;
+         for (auto attribute = values ? values->FirstAttribute() : nullptr; attribute && index < 3; attribute = attribute->Next(), ++index) {
+             if (!m_editWidgets[index].IsEditing())
+             {
+                 m_editWidgets[index].SetValue(attribute->FloatValue());
+             }
+         }
          for (int i = 0; i < 3; ++i) {
             m_editWidgets[i].Update();
          }
@@ -39,6 +46,8 @@ public:
          ImGui::TreePop();
       }
    }
+
+   const BIEngine::String& GetSettingName() const { return m_settingName; }
 
 private:
    static void numEdited(BIEngine::ActorId actorId, const BIEngine::String& componentName, const BIEngine::String& settingName, const BIEngine::String& parameterName, float value)
@@ -101,19 +110,20 @@ public:
          tinyxml2::XMLElement* pActorValues = actorComponentValues->FirstChildElement(namecstr);
 
          if (elementType == "Vec3") {
-            m_vectors.PushBack(VecEdit(componentName, elementName, actorId, pActorValues));
+            m_vectors.PushBack(ActorComponentEditVec(componentName, elementName, actorId, pActorValues));
          }
       }
    }
 
-   void Show()
+   void Show(tinyxml2::XMLElement* components)
    {
       if (!ImGui::CollapsingHeader(m_componentName.CStr(), ImGuiTreeNodeFlags_DefaultOpen)) {
          return;
       }
 
       for (int i = 0; i < m_vectors.Size(); ++i) {
-         m_vectors[i].Show();
+         auto component = components->FirstChildElement(m_componentName.CStr());
+         m_vectors[i].Show(component ? component->FirstChildElement(m_vectors[i].GetSettingName().CStr()) : nullptr);
       }
    }
 
@@ -122,7 +132,7 @@ private:
 
    BIEngine::String m_componentName;
 
-   BIEngine::DynamicArray<VecEdit> m_vectors;
+   BIEngine::DynamicArray<ActorComponentEditVec> m_vectors;
 };
 
 ActorEditorWidget::ActorEditorWidget()
@@ -158,6 +168,11 @@ void ActorEditorWidget::SetCurrentEditableActorId(BIEngine::ActorId actorId)
 
    BIEngine::SharedPtr<BIEngine::Actor> pActor = BIEngine::g_pApp->m_pGameLogic->GetActor(m_selectedActorId);
 
+   if (!pActor) 
+   {
+       return;
+   }
+
    tinyxml2::XMLDocument actorXmlDoc;
    tinyxml2::XMLElement* const pActorElement = pActor->ToXML(&actorXmlDoc);
    actorXmlDoc.LinkEndChild(pActorElement);
@@ -175,6 +190,10 @@ void ActorEditorWidget::SetCurrentEditableActorId(BIEngine::ActorId actorId)
 void ActorEditorWidget::Show()
 {
    BIEngine::SharedPtr<BIEngine::Actor> pActor = BIEngine::g_pApp->m_pGameLogic->GetActor(m_selectedActorId);
+   if (!pActor) 
+   {
+       return;
+   }
 
    tinyxml2::XMLDocument actorXmlDoc;
    tinyxml2::XMLElement* const pActorElement = pActor->ToXML(&actorXmlDoc);
@@ -184,10 +203,10 @@ void ActorEditorWidget::Show()
       ImGui::PushID(m_selectedActorId);
 
       for (int i = 0; i < m_actorComponentEdits.Size(); ++i) {
-         m_actorComponentEdits[i]->Show();
+         m_actorComponentEdits[i]->Show(pActorElement->FirstChildElement("Components"));
       }
 
       ImGui::PopID();
-      ImGui::End();
    }
+   ImGui::End();
 }
