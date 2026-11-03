@@ -35,6 +35,8 @@ public:
       return m_value;
    }
 
+   bool IsEditing() const { return m_isEditing; }
+
    void Update();
 
 private:
@@ -44,4 +46,5 @@ private:
    BIEngine::ColorRgb m_textColor;
 
    float m_value;
+   bool m_isEditing = false;
 };

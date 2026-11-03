@@ -22,5 +22,6 @@ void NumEditWidget::Update()
    if (ImGui::InputFloat("", &m_value)) {
       (*m_pOnEditCallback)(m_value);
    }
+   m_isEditing = ImGui::IsItemActive();
    ImGui::PopID();
 }
