@@ -31,6 +31,44 @@ TEST(Vector, SubtractTwoVectors) {
 	EXPECT_FLOAT_EQ(vec3.y, 2.0f);
 }
 
+TEST(Vector, AddTwoVectorsUnary) {
+	BIEngine::Vector2 vec1(1.0f, 2.0f);
+	BIEngine::Vector2 vec2(3.0f, 4.0f);
+
+	vec1 += vec2;
+
+	EXPECT_FLOAT_EQ(vec1.x, 4.0f);
+	EXPECT_FLOAT_EQ(vec1.y, 6.0f);
+}
+
+TEST(Vector, SubtractTwoVectorsUnary) {
+	BIEngine::Vector2 vec1(1.0f, 4.0f);
+	BIEngine::Vector2 vec2(3.0f, 2.0f);
+
+	vec1 -= vec2;
+
+	EXPECT_FLOAT_EQ(vec1.x, -2.0f);
+	EXPECT_FLOAT_EQ(vec1.y, 2.0f);
+}
+
+TEST(Vector, AddScalarUnary) {
+	BIEngine::Vector2 vec1(1.0f, 2.0f);
+
+	vec1 += 3.0f;
+
+	EXPECT_FLOAT_EQ(vec1.x, 4.0f);
+	EXPECT_FLOAT_EQ(vec1.y, 5.0f);
+}
+
+TEST(Vector, SubtractScalarUnary) {
+	BIEngine::Vector2 vec1(1.0f, 4.0f);
+
+	vec1 -= 3.0f;
+
+	EXPECT_FLOAT_EQ(vec1.x, -2.0f);
+	EXPECT_FLOAT_EQ(vec1.y, 1.0f);
+}
+
 TEST(Vector, MultVectorScalar) {
 	BIEngine::Vector2 vec1(1.0f, 4.0f);
 
@@ -47,6 +85,24 @@ TEST(Vector, DivVectorScalar) {
 
 	EXPECT_FLOAT_EQ(vec2.x, 0.5f);
 	EXPECT_FLOAT_EQ(vec2.y, 2.0f);
+}
+
+TEST(Vector, MultVectorScalarUnary) {
+	BIEngine::Vector2 vec1(1.0f, 4.0f);
+
+	vec1 *= 2.0f;
+
+	EXPECT_FLOAT_EQ(vec1.x, 2.0f);
+	EXPECT_FLOAT_EQ(vec1.y, 8.0f);
+}
+
+TEST(Vector, DivVectorScalarUnary) {
+	BIEngine::Vector2 vec1(1.0f, 4.0f);
+
+	vec1 /= 2.0f;
+
+	EXPECT_FLOAT_EQ(vec1.x, 0.5f);
+	EXPECT_FLOAT_EQ(vec1.y, 2.0f);
 }
 
 TEST(Vector, Length) {

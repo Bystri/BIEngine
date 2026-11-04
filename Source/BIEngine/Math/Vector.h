@@ -49,10 +49,30 @@ struct Vector {
    inline Vector<T, n>& operator-=(const Vector<T, n>& rhs)
    {
       for (int i = 0; i < n; ++i) {
-         data[i] -= -rhs.data[i];
+         data[i] -= rhs.data[i];
       }
 
       return *this;
+   }
+
+   template <typename U>
+   inline Vector<T, n>& operator+=(const U& scalar)
+   {
+       for (int i = 0; i < n; ++i) {
+           data[i] += scalar;
+       }
+
+       return *this;
+   }
+
+   template <typename U>
+   inline Vector<T, n>& operator-=(const U& scalar)
+   {
+       for (int i = 0; i < n; ++i) {
+           data[i] -= scalar;
+       }
+
+       return *this;
    }
 
    template <typename U>
@@ -126,10 +146,30 @@ struct Vector<T, 2> {
    inline Vector<T, 2>& operator-=(const Vector<T, 2>& rhs)
    {
       for (int i = 0; i < 2; ++i) {
-         data[i] -= -rhs.data[i];
+         data[i] -= rhs.data[i];
       }
 
       return *this;
+   }
+
+   template <typename U>
+   inline Vector<T, 2>& operator+=(const U& scalar)
+   {
+       for (int i = 0; i < 2; ++i) {
+           data[i] += scalar;
+       }
+
+       return *this;
+   }
+
+   template <typename U>
+   inline Vector<T, 2>& operator-=(const U& scalar)
+   {
+       for (int i = 0; i < 2; ++i) {
+           data[i] -= scalar;
+       }
+
+       return *this;
    }
 
    template <typename U>
@@ -221,10 +261,30 @@ struct Vector<T, 3> {
    inline Vector<T, 3>& operator-=(const Vector<T, 3>& rhs)
    {
       for (int i = 0; i < 3; ++i) {
-         data[i] -= -rhs.data[i];
+         data[i] -= rhs.data[i];
       }
 
       return *this;
+   }
+
+   template <typename U>
+   inline Vector<T, 3>& operator+=(const U& scalar)
+   {
+       for (int i = 0; i < 3; ++i) {
+           data[i] += scalar;
+       }
+
+       return *this;
+   }
+
+   template <typename U>
+   inline Vector<T, 3>& operator-=(const U& scalar)
+   {
+       for (int i = 0; i < 3; ++i) {
+           data[i] -= scalar;
+       }
+
+       return *this;
    }
 
    template <typename U>
@@ -318,10 +378,30 @@ struct Vector<T, 4> {
    inline Vector<T, 4>& operator-=(const Vector<T, 4>& rhs)
    {
       for (int i = 0; i < 4; ++i) {
-         data[i] -= -rhs.data[i];
+         data[i] -= rhs.data[i];
       }
 
       return *this;
+   }
+
+   template <typename U>
+   inline Vector<T, 4>& operator+=(const U& scalar)
+   {
+       for (int i = 0; i < 4; ++i) {
+           data[i] += scalar;
+       }
+
+       return *this;
+   }
+
+   template <typename U>
+   inline Vector<T, 4>& operator-=(const U& scalar)
+   {
+       for (int i = 0; i < 4; ++i) {
+           data[i] -= scalar;
+       }
+
+       return *this;
    }
 
    template <typename U>
