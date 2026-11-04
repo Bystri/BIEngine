@@ -187,6 +187,7 @@
     <ClCompile Include="..\..\Graphics\Sprite.cpp" />
     <ClCompile Include="..\..\Graphics\WorldRenderPass.cpp" />
     <ClCompile Include="..\..\Math\Math.cpp" />
+    <ClCompile Include="..\..\Math\Rect.cpp" />
     <ClCompile Include="..\..\Math\Transform.cpp" />
     <ClCompile Include="..\..\Math\Trigonometry.cpp" />
     <ClCompile Include="..\..\Navigation\AiCrowdTargeter.cpp" />
@@ -331,6 +332,7 @@
     <ClInclude Include="..\..\Graphics\Sprite.h" />
     <ClInclude Include="..\..\Graphics\GraphicsTechnique.h" />
     <ClInclude Include="..\..\Graphics\WorldRenderPass.h" />
+    <ClInclude Include="..\..\Math\Rect.h" />
     <ClInclude Include="..\..\Math\Spline.h" />
     <ClInclude Include="..\..\Math\Math.h" />
     <ClInclude Include="..\..\Math\Matrix.h" />

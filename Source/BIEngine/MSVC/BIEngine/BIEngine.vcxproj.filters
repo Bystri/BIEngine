@@ -489,6 +489,9 @@
     <ClCompile Include="..\..\Graphics\AnimationBlender.cpp">
       <Filter>Graphics</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\Math\Rect.cpp">
+      <Filter>Math</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\EngineCore\GameApp.h">
@@ -1033,6 +1036,9 @@
     </ClInclude>
     <ClInclude Include="..\..\Graphics\AnimationBlender.h">
       <Filter>Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\Math\Rect.h">
+      <Filter>Math</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
