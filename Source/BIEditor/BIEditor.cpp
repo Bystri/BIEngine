@@ -167,6 +167,9 @@ bool BIEditorHumanView::Init()
       return false;
    }
 
+   // Keep viewport drags available for scene tools; move windows by their title bars.
+   ImGui::GetIO().ConfigWindowsMoveFromTitleBarOnly = true;
+
    // Editor GUI
    m_pActorEditorWidget = new ActorEditorWidget();
 
@@ -246,6 +249,11 @@ void BIEditorHumanView::OnUpdate(const BIEngine::GameTimer& gt)
 {
    BIEngine::HumanView::OnUpdate(gt);
 
+   if (m_transformManipulator.IsUsing() || (m_transformManipulator.IsOver() &&
+      BIEngine::StaticPointerCast<BIGameController>(m_pPointerHandler)->IsMouseButtonPressed(static_cast<int>(BIGameController::MouseButton::LEFT)))) {
+      return;
+   }
+
    if ((m_pKeyboardHandler->IsKeyPressed(GLFW_KEY_LEFT_CONTROL) || m_pKeyboardHandler->IsKeyPressed(GLFW_KEY_RIGHT_CONTROL)) == false) {
       if (m_pFlyCameraSystem && m_bIsWindowFocused) {
          m_pFlyCameraSystem->OnUpdate(gt);
@@ -269,48 +277,63 @@ void BIEditorHumanView::OnUpdate(const BIEngine::GameTimer& gt)
 
 void BIEditorHumanView::OnPostRender(const BIEngine::GameTimer& gt)
 {
+   m_transformManipulator.BeginFrame();
+   ImGui::BeginDisabled(m_transformManipulator.IsUsing());
    showMenu();
    showSceneTree();
+   ImGui::EndDisabled();
 
    BIEngine::HumanView::OnPostRender(gt);
 
-
+   m_bIsWindowFocused = false;
    m_pActorEditorWidget->SetHoveredActorId(BIEngine::Actor::INVALID_ACTOR_ID);
    ImGui::SetNextWindowContentSize(ImVec2(m_screenWidth, m_screenHeight));
    if (ImGui::Begin("Scene")) {
-   {
+      m_transformManipulator.ShowToolbar();
+
+      m_bIsWindowFocused = ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows);
+
       if (ImGui::BeginChild("GameRender")) {
          const ImVec2 available = ImGui::GetContentRegionAvail();
          if (available.x > 0 && available.y > 0) {
             ImGui::Image((ImTextureID)m_pGameRenderTargetColorBuffer->GetId(), 
                 available, 
-         ImVec2(0, 1),
-         ImVec2(1, 0));
+                ImVec2(0, 1), 
+                ImVec2(1, 0));
 
-      m_bIsWindowFocused = ImGui::IsWindowFocused();
+            const ImVec2 imageMin = ImGui::GetItemRectMin();
+            const ImVec2 imageMax = ImGui::GetItemRectMax();
+            const bool imageHovered = ImGui::IsItemHovered();
 
-      if (m_bIsWindowFocused) {
-         ImVec2 screenPos = ImGui::GetCursorScreenPos();
-         ImVec2 mousePos = ImGui::GetMousePos();
+            const BIEngine::Rect viewport{{imageMin.x, imageMin.y}, {imageMax.x, imageMax.y}};
+            const auto actor = BIEngine::g_pApp->m_pGameLogic->GetActor(m_pActorEditorWidget->GetCurrentSelectedActorId());
+            const bool allowInteractionWithGizmo = (imageHovered || m_transformManipulator.IsUsing()) && !ImGui::GetIO().WantTextInput;
+            m_transformManipulator.Draw(actor, m_pScene->GetCamera()->GetViewMatrix(), m_pScene->GetCamera()->GetProjMatrix(),
+               viewport, allowInteractionWithGizmo);
+           
+            if (imageHovered && !m_transformManipulator.IsOver()) {
+               const ImVec2 screenPos = ImGui::GetCursorScreenPos();
+               ImVec2 mousePos = ImGui::GetMousePos();
 
-         mousePos.x -= screenPos.x;
-         mousePos.y = screenPos.y - mousePos.y;
+               mousePos.x -= screenPos.x;
+               mousePos.y = screenPos.y - mousePos.y;
 
-         BIEngine::ActorId hoveredId = BIEngine::Actor::INVALID_ACTOR_ID;
-         if (BIEngine::SharedPtr<ActorPickerInfoStorage> spt = m_pActorPickerInfoStorage.Lock()) {
-             hoveredId = spt->GetActorId(mousePos.x, mousePos.y);
-             m_pActorEditorWidget->SetHoveredActorId(hoveredId);
-         }
+               BIEngine::ActorId hoveredId = BIEngine::Actor::INVALID_ACTOR_ID;
+               if (BIEngine::SharedPtr<ActorPickerInfoStorage> spt = m_pActorPickerInfoStorage.Lock()) {
+                   hoveredId = spt->GetActorId(mousePos.x, mousePos.y);
+                   m_pActorEditorWidget->SetHoveredActorId(hoveredId);
+               }
 
-         if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && hoveredId != BIEngine::Actor::INVALID_ACTOR_ID) {
-            m_pActorEditorWidget->SetCurrentEditableActorId(hoveredId);
-         }
-      }
+               if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && hoveredId != BIEngine::Actor::INVALID_ACTOR_ID) {
+                  m_pActorEditorWidget->SetCurrentEditableActorId(hoveredId);
+               }
+            }
          }
       }
       ImGui::EndChild();
    }
    ImGui::End();
+   m_transformManipulator.EndFrame();
 
    BIEngine::GetDefaultFramebuffer()->Bind();
    static const BIEngine::ColorRgba CLEAR_COLOR = BIEngine::ColorRgba(0.0f, 0.5f, 0.5f, 1.0f);
@@ -348,8 +371,8 @@ void BIEditorHumanView::showSceneTree()
       }
 
    }
-      ImGui::End();
-   }
+   ImGui::End();
+}
 
 void BIEditorHumanView::showActorTreeNode(BIEngine::SharedPtr<BIEngine::Actor> pActor)
 {

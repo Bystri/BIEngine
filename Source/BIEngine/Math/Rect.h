@@ -26,9 +26,9 @@ public:
 
    const Vector2 GetMax() const { return m_max; }
 
-   float GetWidth() { return m_max.x - m_min.x; }
+   float GetWidth() const { return m_max.x - m_min.x; }
 
-   float GetHeight() { return m_max.y - m_min.y; }
+   float GetHeight() const { return m_max.y - m_min.y; }
 
 private:
    Vector2 m_min;

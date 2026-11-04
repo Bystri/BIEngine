@@ -6,6 +6,9 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\BIEditor.cpp" />
+    <ClCompile Include="..\Widgets\TransformManipulator.cpp">
+      <Filter>Widgets</Filter>
+    </ClCompile>
     <ClCompile Include="..\Widgets\ActorEditorWidget.cpp">
       <Filter>Widgets</Filter>
     </ClCompile>
@@ -18,9 +21,15 @@
     <ClCompile Include="..\Graphics\SelectedActorOutliner.cpp">
       <Filter>Graphics</Filter>
     </ClCompile>
+    <ClCompile Include="..\3rdParty\ImGuizmo\ImGuizmo.cpp">
+      <Filter>3rdParty\ImGuizmo</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\BIEditor.h" />
+    <ClInclude Include="..\Widgets\TransformManipulator.h">
+      <Filter>Widgets</Filter>
+    </ClInclude>
     <ClInclude Include="..\Widgets\ActorEditorWidget.h">
       <Filter>Widgets</Filter>
     </ClInclude>
@@ -34,6 +43,9 @@
       <Filter>Graphics</Filter>
     </ClInclude>
     <ClInclude Include="..\BIScriptExports.h" />
+    <ClInclude Include="..\3rdParty\ImGuizmo\ImGuizmo.h">
+      <Filter>3rdParty\ImGuizmo</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Widgets">
@@ -41,6 +53,12 @@
     </Filter>
     <Filter Include="Graphics">
       <UniqueIdentifier>{eaa1e748-2bcc-4460-8382-2992f251a54f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="3rdParty">
+      <UniqueIdentifier>{54f39a47-0c66-44c4-86af-713bf562ce87}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="3rdParty\ImGuizmo">
+      <UniqueIdentifier>{abd45e5c-8fb2-4707-ac2d-65e97d406d14}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
 </Project>

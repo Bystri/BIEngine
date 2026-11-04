@@ -6,6 +6,7 @@
 
 #include "../BIGame/BIGameController.h"
 #include "BIScriptExports.h"
+#include "Widgets/TransformManipulator.h"
 
 class BIEditorApp : public BIEngine::GameApp {
 public:
@@ -63,6 +64,7 @@ private:
    BIFlyCameraSystem* m_pFlyCameraSystem;
 
    ActorEditorWidget* m_pActorEditorWidget;
+   TransformManipulator m_transformManipulator;
 
    BIEngine::WeakPtr<ActorPickerInfoStorage> m_pActorPickerInfoStorage;
 
