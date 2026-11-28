@@ -7,6 +7,9 @@ Source/BIEngine/MSVC/BIEngine.VC.db
 Source/BIEngine/3rdParty
 Source/BIGame/MSVC/BIEngine.VC.db
 Source/Lib
+Source/.vs
+Source/out
 **/MSVC/.vs
 **/MSVC/packages
 **/Temp/**
+.vs
