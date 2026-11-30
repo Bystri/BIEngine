@@ -14,10 +14,7 @@ set_target_properties(BIEngine PROPERTIES
     CXX_EXTENSIONS OFF
     WINDOWS_EXPORT_ALL_SYMBOLS ON
 )
-# Export existing functions without adding DLL annotations to every class.
-# Export.h supplies import declarations for global and static data.
-target_compile_definitions(BIEngine PUBLIC BIENGINE_SHARED GLAD_GLAPI_EXPORT)
-target_compile_definitions(BIEngine PRIVATE GLAD_GLAPI_EXPORT_BUILD)
+
 target_compile_options(BIEngine PRIVATE /W3 /sdl)
 target_compile_definitions(BIEngine PRIVATE
     _SILENCE_ALL_CXX17_DEPRECATION_WARNINGS _CRT_SECURE_NO_WARNINGS _MBCS
@@ -103,7 +100,6 @@ add_custom_command(TARGET BIEngine POST_BUILD
 
 # Small dependencies compiled directly into the engine, as in the MSVC project.
 target_sources(BIEngine PRIVATE
-    Network/Replication/NetworkObjectCreationRegistry.cpp
     "${BIENGINE_THIRD_PARTY_DIR}/glad/src/glad.c"
     "${BIENGINE_THIRD_PARTY_DIR}/tinyxml2/tinyxml2.cpp"
     "${BIENGINE_THIRD_PARTY_DIR}/imgui/imgui.cpp"
