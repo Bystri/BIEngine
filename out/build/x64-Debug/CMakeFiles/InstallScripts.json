@@ -1,0 +1,15 @@
+{
+	"InstallScripts" : 
+	[
+		"C:/Projects/BIEngine/out/build/x64-Debug/cmake_install.cmake",
+		"C:/Projects/BIEngine/BIEngine/Temp/267e901f/BIEngine/cmake_install.cmake",
+		"C:/Projects/BIEngine/BIEngine/Temp/267e901f/BITest/cmake_install.cmake",
+		"C:/Projects/BIEngine/BIEngine/Temp/267e901f/_deps/googletest-build/cmake_install.cmake",
+		"C:/Projects/BIEngine/BIEngine/Temp/267e901f/_deps/googletest-build/googletest/cmake_install.cmake",
+		"C:/Projects/BIEngine/Samples/BIGame/Temp/267e901f/BIGame/cmake_install.cmake",
+		"C:/Projects/BIEngine/Samples/BIGame/Temp/267e901f/BIGameClient/cmake_install.cmake",
+		"C:/Projects/BIEngine/Samples/BIGame/Temp/267e901f/BIGameServer/cmake_install.cmake",
+		"C:/Projects/BIEngine/Samples/BIGame/Temp/267e901f/BIEditor/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

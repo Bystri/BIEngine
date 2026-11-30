@@ -1,0 +1,19 @@
+{
+	"backtraceGraph" : 
+	{
+		"commands" : [],
+		"files" : [],
+		"nodes" : []
+	},
+	"codemodelVersion" : 
+	{
+		"major" : 2,
+		"minor" : 10
+	},
+	"installers" : [],
+	"paths" : 
+	{
+		"build" : "C:/Projects/BIEngine/Samples/BIGame/Temp/267e901f/BIGameServer",
+		"source" : "Samples/BIGame/Source/BIGameServer"
+	}
+}
