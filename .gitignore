@@ -12,4 +12,5 @@ BIEngine/Source/out
 **/MSVC/.vs
 **/MSVC/packages
 **/Temp/**
+out
 .vs
