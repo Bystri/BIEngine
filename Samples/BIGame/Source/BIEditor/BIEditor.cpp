@@ -407,7 +407,7 @@ void BIEditorHumanView::showActorTreeNode(BIEngine::SharedPtr<BIEngine::Actor> p
 
 void BIEditorHumanView::saveWorld()
 {
-   const BIEngine::String fileName = "../Assets/" + BIEngine::g_pApp->m_options.mainWorldResNamePath + "/World.xml";
+   const BIEngine::String fileName = BIEngine::GetAssetsDirectory() + "/" + BIEngine::g_pApp->m_options.mainWorldResNamePath + "/World.xml";
 
    tinyxml2::XMLDocument worldDoc;
    tinyxml2::XMLElement* const pWorldRootElement = worldDoc.NewElement("World");

@@ -14,6 +14,7 @@ string(SHA256 build_id "${CMAKE_BINARY_DIR}")
 string(SUBSTRING "${build_id}" 0 8 build_id)
 set(engine_temp "${CMAKE_CURRENT_SOURCE_DIR}/BIEngine/Temp/${build_id}")
 set(sample_dir "${CMAKE_CURRENT_SOURCE_DIR}/Samples/BIGame")
+set(game_assets_dir "${CMAKE_CURRENT_SOURCE_DIR}/Samples/BIGame/Assets")
 set(sample_temp "${sample_dir}/Temp/${build_id}")
 
 function(biengine_configure_target target)
@@ -52,8 +53,20 @@ foreach(target IN ITEMS BIGameClient BIGameServer BIEditor)
     endif()
     set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${output_dir}/${target}x64$<CONFIG>")
     add_subdirectory("Samples/BIGame/Source/${target}" "${sample_temp}/${target}")
-    # Development resource paths resolve from a working directory beside Assets.
+    set(asset_roots "${CMAKE_CURRENT_SOURCE_DIR}/BIEngine/Assets" "${game_assets_dir}")
+    if(target STREQUAL "BIEditor")
+        list(APPEND asset_roots "${CMAKE_CURRENT_SOURCE_DIR}/Samples/BIGame/EditorAssets")
+        target_compile_definitions(BIEditor PRIVATE "BIGAME_SOURCE_ASSETS=\"${game_assets_dir}\"")
+    endif()
+    add_custom_target(${target}Assets
+        COMMAND "${CMAKE_COMMAND}"
+            "-Dasset_roots=${asset_roots}"
+            "-Ddestination=${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/Assets"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/SyncAssets.cmake"
+        COMMENT "Updating ${target} assets"
+        VERBATIM)
+    add_dependencies(${target} ${target}Assets)
     set_target_properties(${target} PROPERTIES
-        VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/BIEngine"
+        VS_DEBUGGER_WORKING_DIRECTORY "$<TARGET_FILE_DIR:${target}>"
         VS_DEBUGGER_ENVIRONMENT "PYTHONHOME=${BIENGINE_THIRD_PARTY_DIR}/Python310")
 endforeach()

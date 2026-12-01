@@ -2,7 +2,8 @@ Editor
 Game
 Test
 Tools/**
-Assets/Scripts/**/__pycache__
+__pycache__/
+!Examples/BIGame/EditorAssets/Editor/
 Source/BIEngine/MSVC/BIEngine.VC.db
 BIEngine/Source/BIEngine/3rdParty
 Source/BIGame/MSVC/BIEngine.VC.db

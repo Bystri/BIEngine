@@ -8,6 +8,8 @@
 
 namespace BIEngine {
 
+String GetAssetsDirectory();
+
 struct Options {
    String playerName;
 

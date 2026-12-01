@@ -5,6 +5,7 @@
 #include <pybind11/eval.h>
 
 #include "../StdLib/Assert.h"
+#include "../EngineCore/GameApp.h"
 #include "../Utilities/Logger.h"
 
 namespace BIEngine {
@@ -71,7 +72,7 @@ bool PythonStateManager::Init()
 
    // TODO: HACK FOR LOADING SCRIPTS. Replace to resource manager
    py::list sysPaths = py::module::import("sys").attr("path");
-   sysPaths.append("../Assets/Scripts");
+   sysPaths.append((GetAssetsDirectory() + "/Scripts").CStr());
    py::module::import("sys").attr("path") = sysPaths;
 
    return true;

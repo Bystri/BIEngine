@@ -21,13 +21,21 @@
 #include "../Scripting/ScriptResource.h"
 #include "../Actors/ScriptComponent.h"
 
+#include <filesystem>
+#include <Windows.h>
+#undef ERROR
+
 namespace BIEngine {
 
 GameApp* g_pApp = nullptr;
 
 // Константы для хранилища инициализации кэша ресурсов
 const unsigned int RESOURCE_CACHE_SIZE_MB = 2 * 1024;    // Размер кэша ресурсов в Мб
-const char* RESOURCE_CACHE_DIR_FILE_NAME = "../../Assets";  // Имя папки-хранилища ресурсов для кэша. Мы делаем шаг назад, так как предпологается, что сырая папка ресурсов и папка редактора находтся в корне
+
+String GetAssetsDirectory()
+{
+   return "Assets";
+}
 const char* RESOURCE_CACHE_ZIP_FILE_NAME = "Assets.zip"; // Имя архива-хранилища ресурсов для кэша
 
 const char* SCRIPT_PREINIT_FILE = "scripts/init.py";
@@ -49,7 +57,7 @@ bool GameApp::Init()
    // Инициализация кэша ресурсов
    SharedPtr<IResourceFile> pZipFile;
    if (m_options.useDevelopmentAssets)
-      pZipFile = MakeShared<ResourceDirFile>(RESOURCE_CACHE_DIR_FILE_NAME);
+      pZipFile = MakeShared<ResourceDirFile>(GetAssetsDirectory());
    else
       pZipFile = MakeShared<ResourceZipFile>(RESOURCE_CACHE_ZIP_FILE_NAME);
 
