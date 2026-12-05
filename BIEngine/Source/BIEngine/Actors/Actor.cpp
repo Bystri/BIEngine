@@ -1,7 +1,5 @@
 ﻿#include "Actor.h"
 
-#include <iostream>
-
 #include "../Utilities/Logger.h"
 #include "../StdLib/String.h"
 #include "../StdLib/Assert.h"
@@ -27,6 +25,9 @@ bool Actor::Init(tinyxml2::XMLElement* pData)
 
    const char* actorName = nullptr;
    pData->QueryStringAttribute("name", &actorName);
+   if (!actorName) {
+      return false;
+   }
    m_name = actorName;
 
    return true;

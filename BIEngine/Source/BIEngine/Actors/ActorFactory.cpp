@@ -4,6 +4,8 @@
 
 #include <tinyxml2.h>
 
+#include "../ResourceCache/XmlLoader.h"
+
 #include "TransformComponent.h"
 #include "LightComponent.h"
 #include "RenderComponent.h"
@@ -21,6 +23,42 @@
 #include "NetworkReplicatedComponent.h"
 #include "../Utilities/Logger.h"
 #include "../EngineCore/GameApp.h"
+
+static tinyxml2::XMLElement* actorFactoryFindComponent(tinyxml2::XMLElement* components, const tinyxml2::XMLElement* value)
+{
+    auto candidate = components->FirstChildElement(value->Name());
+    if (std::strcmp(value->Name(), "ScriptComponent") != 0) {
+        return candidate;
+    }
+
+    // ScriptComponent uses its Python class name as its runtime component ID.
+    auto script = value->FirstChildElement("ScriptObject");
+    auto className = script ? script->Attribute("className") : nullptr;
+    for (; candidate && className; candidate = candidate->NextSiblingElement(value->Name())) {
+        auto object = candidate->FirstChildElement("ScriptObject");
+        if (object && object->Attribute("className", className)) {
+            return candidate;
+        }
+    }
+    return nullptr;
+}
+
+static void actorFactorySetChild(tinyxml2::XMLElement* parent, const tinyxml2::XMLElement* value, tinyxml2::XMLElement* previous)
+{
+    auto copy = value->DeepClone(parent->GetDocument());
+    if (previous) {
+        parent->InsertAfterChild(previous, copy);
+        parent->DeleteChild(previous);
+    }
+    else {
+        parent->InsertEndChild(copy);
+    }
+}
+
+static void actorFactorySetChild(tinyxml2::XMLElement* parent, const tinyxml2::XMLElement* value)
+{
+    actorFactorySetChild(parent, value, parent->FirstChildElement(value->Name()));
+}
 
 namespace BIEngine {
 
@@ -55,13 +93,19 @@ SharedPtr<Actor> ActorFactory::CreateActor(tinyxml2::XMLElement* pRoot, const gl
 {
    // Create actor
    SharedPtr<Actor> pActor = CreateActorFromRootElement(pRoot, pParent);
-   Logger::WriteMsgLog("Create root actor with id %u", pActor->GetId());
-   if (pActor == nullptr) {
-      return pActor;
+   if (!pActor) {
+      return nullptr;
    }
+   Logger::WriteMsgLog("Create root actor with id %u", pActor->GetId());
 
    // Hack for change position before another components can read it
    auto pTransformComponent = pActor->GetComponent<TransformComponent>(TransformComponent::g_CompId).Lock();
+
+   if ((pPosition || pRotation) && !pTransformComponent) {
+      if (m_prefabListener) m_prefabListener->ForgetHierarchy(*pActor);
+      Logger::WriteErrorLog("Cannot place actor without TransformComponent");
+      return nullptr;
+   }
 
    if (pPosition) {
       pTransformComponent->SetLocalPosition(*pPosition);
@@ -82,9 +126,80 @@ SharedPtr<Actor> ActorFactory::CreateActor(tinyxml2::XMLElement* pRoot, const gl
 
 SharedPtr<Actor> ActorFactory::CreateActorFromRootElement(tinyxml2::XMLElement* pRoot, Actor* const pParent)
 {
+   DynamicArray<String> prefabStack;
+   return CreateActorHierarchy(pRoot, pParent, prefabStack);
+}
+
+static void applyInstanceOverrides(tinyxml2::XMLElement* actor, const tinyxml2::XMLElement* instance)
+{
+   if (const char* name = instance->Attribute("name")) {
+      actor->SetAttribute("name", name);
+   }
+
+   if (auto components = instance->FirstChildElement("Components")) {
+      auto target = actor->FirstChildElement("Components");
+      if (!target) {
+          actorFactorySetChild(actor, components);
+      } else {
+         for (auto component = components->FirstChildElement(); component; component = component->NextSiblingElement()) {
+            auto inherited = actorFactoryFindComponent(target, component);
+            if (inherited && strcmp(component->Name(), "TransformComponent") == 0) {
+               for (auto field = component->FirstChildElement(); field; field = field->NextSiblingElement()) {
+                   actorFactorySetChild(inherited, field);
+               }
+            } else {
+                actorFactorySetChild(target, component, inherited);
+            }
+         }
+      }
+   }
+   if (auto children = instance->FirstChildElement("Children")) {
+       actorFactorySetChild(actor, children);
+   }
+}
+
+SharedPtr<Actor> ActorFactory::CreateActorHierarchy(tinyxml2::XMLElement* pRoot, Actor* pParent, DynamicArray<String>& prefabStack)
+{
    if (!pRoot) {
       Logger::WriteErrorLog("Failed to create actor from null XML-element");
       return nullptr;
+   }
+
+   if (const char* prefabPath = pRoot->Attribute("prefab")) {
+      for (const auto& alreadyLoadedPrefabs : prefabStack) {
+         if (alreadyLoadedPrefabs == prefabPath) {
+            Logger::WriteErrorLog("Cyclic actor prefab reference: %s", prefabPath);
+            return nullptr;
+         }
+      }
+
+      auto cache = ResCache::Get();
+      if (!cache->HasResource(prefabPath)) {
+         Logger::WriteErrorLog("Actor prefab not found: %s", prefabPath);
+         return nullptr;
+      }
+
+      auto prefabHandle = cache->GetHandle(prefabPath);
+      auto prefabXml = prefabHandle ? DynamicPointerCast<XmlExtraData>(prefabHandle->GetExtra()) : nullptr;
+      auto prefabSource = prefabXml ? prefabXml->GetRootElement() : nullptr;
+      if (!prefabSource || strcmp(prefabSource->Name(), "Actor") != 0 || prefabSource->GetDocument()->Error()) {
+         Logger::WriteErrorLog("Invalid actor prefab: %s", prefabPath);
+         return nullptr;
+      }
+
+      tinyxml2::XMLDocument doc;
+      auto resolved = prefabSource->DeepClone(&doc)->ToElement();
+      applyInstanceOverrides(resolved, pRoot);
+
+      prefabStack.PushBack(prefabPath);
+      auto actor = CreateActorHierarchy(resolved, pParent, prefabStack);
+      prefabStack.PopBack();
+
+      if (actor && m_prefabListener) {
+         m_prefabListener->PrefabCreated(*actor, *pRoot);
+      }
+
+      return actor;
    }
 
    // Create actor
@@ -113,7 +228,15 @@ SharedPtr<Actor> ActorFactory::CreateActorFromRootElement(tinyxml2::XMLElement* 
    tinyxml2::XMLElement* const pChildrenElement = pRoot->FirstChildElement("Children");
    if (pChildrenElement) {
       for (tinyxml2::XMLElement* pNode = pChildrenElement->FirstChildElement(); pNode; pNode = pNode->NextSiblingElement()) {
-         pActor->AddChild(CreateActorFromRootElement(pNode, pActor.Get()));
+         auto child = CreateActorHierarchy(pNode, pActor.Get(), prefabStack);
+         if (!child) {
+            if (m_prefabListener) 
+            {
+                m_prefabListener->ForgetHierarchy(*pActor);
+            }
+            return nullptr;
+         }
+         pActor->AddChild(child);
       }
    }
 

@@ -162,6 +162,7 @@ public:
 
    // Возвращает держатель ресурса со всей необходимой информацией для дальнейшей работой с данным ресурсом. Если файл не был загружен, внутри происходит неявная загрузка и, если требуется, свобождения памяти
    SharedPtr<ResHandle> GetHandle(const String& resName);
+   bool HasResource(const String& resName) const { return m_pFile->GetRawResourceSize(resName) >= 0; }
    // Возвращает список файлов, чье название внутри хранилища ресурсов подходит под заданный паттерн
    DynamicArray<String> Match(const String& pattern);
 

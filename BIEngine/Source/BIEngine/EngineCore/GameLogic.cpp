@@ -80,8 +80,16 @@ bool GameLogic::LoadLevel(const String& path)
    // Загрузка актеров
    tinyxml2::XMLElement* pActorsNode = pRoot->FirstChildElement("Actors");
    if (pActorsNode) {
+      DynamicArray<ActorId> createdRoots;
       for (tinyxml2::XMLElement* pNode = pActorsNode->FirstChildElement(); pNode; pNode = pNode->NextSiblingElement()) {
-         auto pActor = CreateActor(pNode);
+         auto actor = CreateActor(pNode);
+         if (!actor) {
+            for (ActorId id : createdRoots) {
+               DestroyActor(id);
+            }
+            return false;
+         }
+         createdRoots.PushBack(actor->GetId());
       }
    }
 

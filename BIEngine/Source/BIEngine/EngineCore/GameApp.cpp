@@ -61,7 +61,9 @@ bool GameApp::Init()
    else
       pZipFile = MakeShared<ResourceZipFile>(RESOURCE_CACHE_ZIP_FILE_NAME);
 
-   ResCache::Create(RESOURCE_CACHE_SIZE_MB, pZipFile);
+   if (!ResCache::Create(RESOURCE_CACHE_SIZE_MB, pZipFile)) {
+      return false;
+   }
 
    ResCache::Get()->RegisterLoader(MakeShared<XmlResourceLoader>());
    ResCache::Get()->RegisterLoader(MakeShared<JpgResourceLoader>());
@@ -92,9 +94,7 @@ bool GameApp::Init()
 
    m_gt.Start();
 
-   m_pGameLogic->Init();
-
-   return true;
+   return m_pGameLogic->Init();
 }
 
 SharedPtr<HumanView> GameApp::TryGetHumanView(unsigned int playerId)

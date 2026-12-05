@@ -1,0 +1,11 @@
+<Actor name="Base">
+    <Components>
+        <TransformComponent>
+            <Position x="1" y="2" z="3"/>
+            <Size w="2" h="3" d="4"/>
+        </TransformComponent>
+    </Components>
+    <Children>
+        <Actor name="Child"/>
+    </Children>
+</Actor>

@@ -1,4 +1,5 @@
 add_executable(BITest
+    Actors/ActorPrefab_UnitTest.cpp
     Actors/TransformComponent_UnitTest.cpp
     Math/Spline_UnitTest.cpp
     Math/Math_UnitTest.cpp

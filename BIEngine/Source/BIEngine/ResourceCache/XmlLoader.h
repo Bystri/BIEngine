@@ -2,7 +2,7 @@
 
 #include <tinyxml2.h>
 
-#include "../../ResourceCache/ResCache.h"
+#include "ResCache.h"
 
 namespace BIEngine {
 

@@ -1,0 +1,3 @@
+<Actor name="Loop">
+    <Children><Actor prefab="cycle.xml"/></Children>
+</Actor>

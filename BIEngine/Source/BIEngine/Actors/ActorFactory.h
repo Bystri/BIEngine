@@ -12,9 +12,18 @@ namespace BIEngine {
 using ActorComponentCreator = UniquePtr<ActorComponent> (*)();
 using ActorComponentCreatorMap = HashMap<String, ActorComponentCreator>;
 
+class PrefabInstanceListener {
+public:
+   virtual void PrefabCreated(const Actor& actor, const tinyxml2::XMLElement& instance) = 0;
+   virtual void ForgetHierarchy(const Actor& actor) = 0;
+protected:
+   ~PrefabInstanceListener() = default;
+};
+
 class ActorFactory {
 public:
    ActorFactory();
+   void SetPrefabInstanceListener(PrefabInstanceListener* listener) { m_prefabListener = listener; }
 
    // Так как фабрика отвечает за создание и назначение актерам уникального идентификатора, по которому все системы будут ссылаться на данного актера,
    // копировать фабрики запрещено, по причине того, что тогда две фабрики будут выдавать актерам одинаковые ID.
@@ -44,6 +53,8 @@ protected:
    virtual SharedPtr<ActorComponent> CreateComponent(SharedPtr<Actor> pActor, tinyxml2::XMLElement* pData);
 
 private:
+   SharedPtr<Actor> CreateActorHierarchy(tinyxml2::XMLElement* root, Actor* parent, DynamicArray<String>& prefabStack);
+
    ActorId GetNextActorId()
    {
       ++m_lastActorId;
@@ -54,6 +65,7 @@ protected:
    ActorComponentCreatorMap m_actorComponentCreators;
 
 private:
+   PrefabInstanceListener* m_prefabListener = nullptr;
    ActorId m_lastActorId;
 };
 } // namespace BIEngine
