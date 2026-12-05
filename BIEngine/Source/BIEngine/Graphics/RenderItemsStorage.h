@@ -17,6 +17,7 @@ public:
       std::size_t IndicesSize;
       SharedPtr<Material> pMaterial;
       glm::mat4 ModelTransform;
+      MeshBounds LocalBounds;
    };
 
    struct DirectionalLightItem {

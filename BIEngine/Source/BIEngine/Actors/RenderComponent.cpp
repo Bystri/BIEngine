@@ -70,6 +70,7 @@ void MeshRenderComponent::OnRenderObject(const GameTimer& gt)
       opaqueRitem.actorId = GetOwner()->GetId();
       opaqueRitem.VAO = pModelMesh->GetMesh()->GetVao();
       opaqueRitem.IndicesSize = pModelMesh->GetMesh()->GetIndices().Size();
+      opaqueRitem.LocalBounds = pModelMesh->GetMesh()->GetLocalBounds();
       opaqueRitem.pMaterial = pModelMesh->GetMaterial();
       opaqueRitem.ModelTransform = pTransformComponent->GetWorldTransformMatrix();
       g_pApp->TryGetHumanView(0)->GetScene()->GetRenderItemsStorage()->InsertOpaqueRenderItem(opaqueRitem);

@@ -64,6 +64,7 @@ void MeshComponent::OnRenderObject(const GameTimer& gt)
    opaqueRitem.actorId = GetOwner()->GetId();
    opaqueRitem.VAO = m_pMesh->GetVao();
    opaqueRitem.IndicesSize = m_pMesh->GetIndices().Size();
+   opaqueRitem.LocalBounds = m_pMesh->GetLocalBounds();
    opaqueRitem.pMaterial = m_pMaterial;
 
    SharedPtr<TransformComponent> pTransformComponent = GetOwner()->GetComponent<TransformComponent>(TransformComponent::g_CompId).Lock();

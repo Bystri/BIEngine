@@ -7,6 +7,16 @@ namespace BIEngine {
 Mesh::Mesh(DynamicArray<Vertex> vertices, DynamicArray<unsigned int> indices)
    : m_vertices(std::move(vertices)), m_indices(std::move(indices))
 {
+   if (!m_vertices.Empty()) {
+      glm::vec3 minPosition = m_vertices[0].Position;
+      glm::vec3 maxPosition = minPosition;
+      for (const Vertex& vertex : m_vertices) {
+         minPosition = glm::min(minPosition, vertex.Position);
+         maxPosition = glm::max(maxPosition, vertex.Position);
+      }
+      m_localBounds.center = (minPosition + maxPosition) * 0.5f;
+      m_localBounds.halfExtents = (maxPosition - minPosition) * 0.5f;
+   }
    setupMesh();
 }
 
