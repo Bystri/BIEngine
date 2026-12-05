@@ -4,6 +4,7 @@ Test
 Tools/**
 __pycache__/
 !Examples/BIGame/EditorAssets/Editor/
+!Templates/NetworkGame/EditorAssets/Editor/
 Source/BIEngine/MSVC/BIEngine.VC.db
 BIEngine/Source/BIEngine/3rdParty
 Source/BIGame/MSVC/BIEngine.VC.db

@@ -1,0 +1,434 @@
+<World>
+    <Actors>
+        <Actor name="Sun">
+            <Components>
+                <DirectionalLightComponent>
+                    <Color r="0.15000001" g="0.050000001" b="0.30000001"/>
+                    <Irradiance i="1"/>
+                </DirectionalLightComponent>
+                <TransformComponent>
+                    <Position x="-2.000000" y="25.000000" z="-1.000000"/>
+                    <Size w="1.000000" h="1.000000" d="1.000000"/>
+                    <Rotation x="-0.079700" y="-0.996000" z="-0.039800"/>
+                </TransformComponent>
+            </Components>
+            <Children/>
+        </Actor>
+        <Actor name="SpotLight">
+            <Components>
+                <SpotLightComponent>
+                    <Ambient r="0.050000001" g="0.050000001" b="0.050000001"/>
+                    <Diffuse r="1" g="0.1" b="0.1"/>
+                    <Specular r="0.5" g="0.5" b="0.5"/>
+                    <Attenuation constant="1" linear="0.090000004" quadratic="0.032000002"/>
+                    <cutOff innerCutOff="0.97629601" outterCurOff="0.90630776"/>
+                </SpotLightComponent>
+                <TransformComponent>
+                    <Position x="-8.000000" y="15.000000" z="-8.000000"/>
+                    <Size w="1.000000" h="1.000000" d="1.000000"/>
+                    <Rotation x="0.000000" y="-1.000000" z="0.000000"/>
+                </TransformComponent>
+            </Components>
+            <Children/>
+        </Actor>
+        <Actor name="backpack1">
+            <Components>
+                <ModelRenderComponent>
+                    <Model path="Models/backpack/backpack.obj"/>
+                </ModelRenderComponent>
+                <TransformComponent>
+                    <Position x="-8.000000" y="10.000000" z="-8.000000"/>
+                    <Size w="1.000000" h="1.000000" d="1.000000"/>
+                    <Rotation x="0.000000" y="0.000000" z="0.000000"/>
+                </TransformComponent>
+            </Components>
+            <Children/>
+        </Actor>
+        <Actor name="ground">
+            <Components>
+                <BoxRenderComponent>
+                    <Material path="materials/container.bimat"/>
+                    <Size w="1.000000" h="1.000000" d="1.000000"/>
+                </BoxRenderComponent>
+                <Physics3DComponent>
+                    <Shape>Box</Shape>
+                    <BodyType>Static</BodyType>
+                    <Density>air</Density>
+                    <PhysicsMaterial>Normal</PhysicsMaterial>
+                    <Scale w="100.000000" h="1.000000" d="100.000000"/>
+                </Physics3DComponent>
+                <TransformComponent>
+                    <Position x="0.000000" y="5.000000" z="0.000000"/>
+                    <Size w="100.000000" h="1.000000" d="100.000000"/>
+                    <Rotation x="0.000000" y="0.000000" z="0.000000"/>
+                </TransformComponent>
+            </Components>
+            <Children/>
+        </Actor>
+        <Actor name="tile_ground_1">
+            <Components>
+                <ModelRenderComponent>
+                    <Model path="Models/dungeon/floor_tile_large/floor_tile_large.obj"/>
+                </ModelRenderComponent>
+                <Physics3DComponent>
+                    <Shape>Box</Shape>
+                    <BodyType>Static</BodyType>
+                    <Density>air</Density>
+                    <PhysicsMaterial>Normal</PhysicsMaterial>
+                    <Scale w="4.000000" h="0.150000" d="4.000000"/>
+                </Physics3DComponent>
+                <TransformComponent>
+                    <Position x="22.000000" y="7.000000" z="27.000000"/>
+                    <Size w="1.000000" h="1.000000" d="1.000000"/>
+                    <Rotation x="0.000000" y="0.000000" z="0.000000"/>
+                </TransformComponent>
+            </Components>
+            <Children/>
+        </Actor>
+        <Actor name="wall_1">
+            <Components>
+                <ModelRenderComponent>
+                    <Model path="Models/dungeon/wall/wall.obj"/>
+                </ModelRenderComponent>
+                <TransformComponent>
+                    <Position x="29.000000" y="7.000000" z="29.000000"/>
+                    <Size w="1.000000" h="1.000000" d="1.000000"/>
+                    <Rotation x="0.000000" y="0.000000" z="0.000000"/>
+                </TransformComponent>
+            </Components>
+            <Children>
+                <Actor name="wall_collider_1">
+                    <Components>
+                        <Physics3DComponent>
+                            <Shape>Box</Shape>
+                            <BodyType>Static</BodyType>
+                            <Density>air</Density>
+                            <PhysicsMaterial>Normal</PhysicsMaterial>
+                            <Scale w="4.000000" h="4.000000" d="1.000000"/>
+                        </Physics3DComponent>
+                        <TransformComponent>
+                            <Position x="0.000000" y="2.000000" z="0.000000"/>
+                            <Size w="1.000000" h="1.000000" d="1.000000"/>
+                            <Rotation x="0.000000" y="0.000000" z="0.000000"/>
+                        </TransformComponent>
+                    </Components>
+                    <Children/>
+                </Actor>
+            </Children>
+        </Actor>
+        <Actor name="wall_corner_1">
+            <Components>
+                <ModelRenderComponent>
+                    <Model path="Models/dungeon/wall_corner/wall_corner.obj"/>
+                </ModelRenderComponent>
+                <TransformComponent>
+                    <Position x="25.000000" y="7.000000" z="25.000000"/>
+                    <Size w="1.000000" h="1.000000" d="1.000000"/>
+                    <Rotation x="0.000000" y="180.000000" z="0.000000"/>
+                </TransformComponent>
+            </Components>
+            <Children>
+                <Actor name="wall_corner_collider_1">
+                    <Components>
+                        <Physics3DComponent>
+                            <Shape>Box</Shape>
+                            <BodyType>Static</BodyType>
+                            <Density>air</Density>
+                            <PhysicsMaterial>Normal</PhysicsMaterial>
+                            <Scale w="1.000000" h="4.000000" d="1.500000"/>
+                        </Physics3DComponent>
+                        <TransformComponent>
+                            <Position x="0.000000" y="2.000000" z="1.250000"/>
+                            <Size w="1.000000" h="1.000000" d="1.000000"/>
+                            <Rotation x="0.000000" y="0.000000" z="0.000000"/>
+                        </TransformComponent>
+                    </Components>
+                    <Children/>
+                </Actor>
+                <Actor name="wall_corner_collider_2">
+                    <Components>
+                        <Physics3DComponent>
+                            <Shape>Box</Shape>
+                            <BodyType>Static</BodyType>
+                            <Density>air</Density>
+                            <PhysicsMaterial>Normal</PhysicsMaterial>
+                            <Scale w="2.000000" h="4.000000" d="1.000000"/>
+                        </Physics3DComponent>
+                        <TransformComponent>
+                            <Position x="-1.000000" y="2.000000" z="0.000000"/>
+                            <Size w="1.000000" h="1.000000" d="1.000000"/>
+                            <Rotation x="0.000000" y="0.000000" z="0.000000"/>
+                        </TransformComponent>
+                    </Components>
+                    <Children/>
+                </Actor>
+            </Children>
+        </Actor>
+        <Actor name="Container">
+            <Components>
+                <BoxRenderComponent>
+                    <Material path="materials/container.bimat"/>
+                    <Size w="1.000000" h="1.000000" d="1.000000"/>
+                </BoxRenderComponent>
+                <Physics3DComponent>
+                    <Shape>Box</Shape>
+                    <BodyType>Static</BodyType>
+                    <Density>air</Density>
+                    <PhysicsMaterial>Normal</PhysicsMaterial>
+                    <Scale w="20.000000" h="20.000000" d="20.000000"/>
+                </Physics3DComponent>
+                <TransformComponent>
+                    <Position x="27.000000" y="0.000000" z="-10.500000"/>
+                    <Size w="20.000000" h="20.000000" d="20.000000"/>
+                    <Rotation x="45.000000" y="0.000000" z="0.000000"/>
+                </TransformComponent>
+            </Components>
+            <Children/>
+        </Actor>
+        <Actor name="sensor9">
+            <Components>
+                <BoxRenderComponent>
+                    <Material path="materials/container.bimat"/>
+                    <Size w="1.000000" h="1.000000" d="1.000000"/>
+                </BoxRenderComponent>
+                <Physics3DComponent>
+                    <Shape>Box</Shape>
+                    <BodyType>Dynamic</BodyType>
+                    <Density>air</Density>
+                    <PhysicsMaterial>Normal</PhysicsMaterial>
+                    <Scale w="1.000000" h="1.000000" d="1.000000"/>
+                </Physics3DComponent>
+                <TransformComponent>
+                    <Position x="8.000000" y="6.000000" z="-8.000000"/>
+                    <Size w="1.000000" h="1.000000" d="1.000000"/>
+                    <Rotation x="45.000000" y="45.000000" z="45.000000"/>
+                </TransformComponent>
+            </Components>
+            <Children/>
+        </Actor>
+        <Actor name="sensor8">
+            <Components>
+                <BoxRenderComponent>
+                    <Material path="materials/container.bimat"/>
+                    <Size w="1.000000" h="1.000000" d="1.000000"/>
+                </BoxRenderComponent>
+                <Physics3DComponent>
+                    <Shape>Box</Shape>
+                    <BodyType>Dynamic</BodyType>
+                    <Density>air</Density>
+                    <PhysicsMaterial>Normal</PhysicsMaterial>
+                    <Scale w="1.000000" h="1.000000" d="1.000000"/>
+                </Physics3DComponent>
+                <TransformComponent>
+                    <Position x="-8.000000" y="6.000000" z="8.000000"/>
+                    <Size w="1.000000" h="1.000000" d="1.000000"/>
+                    <Rotation x="45.000000" y="45.000000" z="45.000000"/>
+                </TransformComponent>
+            </Components>
+            <Children/>
+        </Actor>
+        <Actor name="sensor7">
+            <Components>
+                <BoxRenderComponent>
+                    <Material path="materials/container.bimat"/>
+                    <Size w="1.000000" h="1.000000" d="1.000000"/>
+                </BoxRenderComponent>
+                <Physics3DComponent>
+                    <Shape>Box</Shape>
+                    <BodyType>Dynamic</BodyType>
+                    <Density>air</Density>
+                    <PhysicsMaterial>Normal</PhysicsMaterial>
+                    <Scale w="1.000000" h="1.000000" d="1.000000"/>
+                </Physics3DComponent>
+				<ScriptComponent>
+					<ScriptObject modulePath="Combat.DamagableComponent" className="DamagableComponent"/>
+					<StringData/>
+					<NumberData/>
+				</ScriptComponent>
+                <TransformComponent>
+                    <Position x="-4.000000" y="6.000000" z="0.000000"/>
+                    <Size w="1.000000" h="1.000000" d="1.000000"/>
+                    <Rotation x="45.000000" y="45.000000" z="45.000000"/>
+                </TransformComponent>
+            </Components>
+            <Children/>
+        </Actor>
+        <Actor name="sensor5">
+            <Components>
+                <BoxRenderComponent>
+                    <Material path="materials/container.bimat"/>
+                    <Size w="1.000000" h="1.000000" d="1.000000"/>
+                </BoxRenderComponent>
+                <Physics3DComponent>
+                    <Shape>Box</Shape>
+                    <BodyType>Dynamic</BodyType>
+                    <Density>air</Density>
+                    <PhysicsMaterial>Normal</PhysicsMaterial>
+                    <Scale w="1.000000" h="1.000000" d="1.000000"/>
+                </Physics3DComponent>
+				<ScriptComponent>
+					<ScriptObject modulePath="Combat.DamagableComponent" className="DamagableComponent"/>
+					<StringData/>
+					<NumberData/>
+				</ScriptComponent>
+                <TransformComponent>
+                    <Position x="0.000000" y="6.000000" z="-4.000000"/>
+                    <Size w="1.000000" h="1.000000" d="1.000000"/>
+                    <Rotation x="45.000000" y="45.000000" z="45.000000"/>
+                </TransformComponent>
+            </Components>
+            <Children/>
+        </Actor>
+        <Actor name="SpherePBR">
+            <Components>
+                <SphereRenderComponent>
+                    <Material path="materials/pbr/rusted_iron.bimat"/>
+                    <Size r="1.000000"/>
+                </SphereRenderComponent>
+                <TransformComponent>
+                    <Position x="8.000000" y="9.000000" z="10.000000"/>
+                    <Size w="1.000000" h="1.000000" d="1.000000"/>
+                    <Rotation x="0.000000" y="0.000000" z="0.000000"/>
+                </TransformComponent>
+            </Components>
+            <Children>
+                <Actor name="SpherePBR_2">
+                    <Components>
+                        <SphereRenderComponent>
+                            <Material path="materials/pbr/rusted_iron.bimat"/>
+                            <Size r="1.000000"/>
+                        </SphereRenderComponent>
+                        <TransformComponent>
+                            <Position x="0.000000" y="0.000000" z="2.000000"/>
+                            <Size w="0.750000" h="0.750000" d="0.750000"/>
+                            <Rotation x="0.000000" y="0.000000" z="0.000000"/>
+                        </TransformComponent>
+                    </Components>
+                    <Children>
+                        <Actor name="SpherePBR_3">
+                            <Components>
+                                <SphereRenderComponent>
+                                    <Material path="materials/pbr/rusted_iron.bimat"/>
+                                    <Size r="1.000000"/>
+                                </SphereRenderComponent>
+                                <TransformComponent>
+                                    <Position x="0.000000" y="0.000000" z="5.000000"/>
+                                    <Size w="5.000000" h="0.750000" d="1.000000"/>
+                                    <Rotation x="0.000000" y="0.000000" z="0.000000"/>
+                                </TransformComponent>
+                            </Components>
+                            <Children/>
+                        </Actor>
+                    </Children>
+                </Actor>
+            </Children>
+        </Actor>
+        <Actor name="sensor3">
+            <Components>
+                <BoxRenderComponent>
+                    <Material path="materials/test_geom.bimat"/>
+                    <Size w="1.000000" h="1.000000" d="1.000000"/>
+                </BoxRenderComponent>
+                <TransformComponent>
+                    <Position x="-8.000000" y="8.000000" z="-4.000000"/>
+                    <Size w="1.000000" h="1.000000" d="1.000000"/>
+                    <Rotation x="45.000000" y="45.000000" z="45.000000"/>
+                </TransformComponent>
+            </Components>
+            <Children/>
+        </Actor>
+        <Actor name="pointLight">
+            <Components>
+                <PointLightComponent>
+                    <Color r="0.75" g="0.75" b="0.050000001"/>
+                    <Intensity i="300"/>
+                </PointLightComponent>
+                <TransformComponent>
+                    <Position x="5.000000" y="10.000000" z="0.000000"/>
+                    <Size w="1.000000" h="1.000000" d="1.000000"/>
+                    <Rotation x="45.000000" y="45.000000" z="45.000000"/>
+                </TransformComponent>
+            </Components>
+            <Children/>
+        </Actor>
+        <Actor name="SpotLight2">
+            <Components>
+                <SpotLightComponent>
+                    <Ambient r="0.050000001" g="0.050000001" b="0.050000001"/>
+                    <Diffuse r="1" g="0.1" b="0.1"/>
+                    <Specular r="0.5" g="0.5" b="0.5"/>
+                    <Attenuation constant="1" linear="0.090000004" quadratic="0.032000002"/>
+                    <cutOff innerCutOff="0.97629601" outterCurOff="0.90630776"/>
+                </SpotLightComponent>
+                <TransformComponent>
+                    <Position x="8.000000" y="15.000000" z="5.000000"/>
+                    <Size w="1.000000" h="1.000000" d="1.000000"/>
+                    <Rotation x="0.000000" y="-1.000000" z="0.000000"/>
+                </TransformComponent>
+            </Components>
+            <Children/>
+        </Actor>
+        <Actor name="backpack2">
+            <Components>
+                <ModelRenderComponent>
+                    <Model path="Models/backpack/backpack.obj"/>
+                </ModelRenderComponent>
+                <TransformComponent>
+                    <Position x="8.000000" y="8.000000" z="5.000000"/>
+                    <Size w="1.000000" h="1.000000" d="1.000000"/>
+                    <Rotation x="0.000000" y="25.000000" z="0.000000"/>
+                </TransformComponent>
+            </Components>
+            <Children/>
+        </Actor>
+        <Actor name="tank">
+            <Components>
+                <ModelRenderComponent>
+                    <Model path="Models/tank/tank.obj"/>
+                </ModelRenderComponent>
+                <TransformComponent>
+                    <Position x="4.000000" y="5.500000" z="-4.000000"/>
+                    <Size w="0.500000" h="0.500000" d="0.500000"/>
+                    <Rotation x="0.000000" y="25.000000" z="0.000000"/>
+                </TransformComponent>
+            </Components>
+            <Children/>
+        </Actor>
+        <Actor name="sensor2">
+            <Components>
+                <BoxRenderComponent>
+                    <Material path="materials/container.bimat"/>
+                    <Size w="1.000000" h="1.000000" d="1.000000"/>
+                </BoxRenderComponent>
+                <TransformComponent>
+                    <Position x="8.000000" y="10.000000" z="0.000000"/>
+                    <Size w="1.000000" h="1.000000" d="1.000000"/>
+                    <Rotation x="45.000000" y="45.000000" z="45.000000"/>
+                </TransformComponent>
+            </Components>
+            <Children/>
+        </Actor>
+        <Actor name="sensor">
+            <Components>
+                <BoxRenderComponent>
+                    <Material path="materials/container.bimat"/>
+                    <Size w="1.000000" h="1.000000" d="1.000000"/>
+                </BoxRenderComponent>
+                <Physics3DComponent>
+                    <Shape>Box</Shape>
+                    <BodyType>Dynamic</BodyType>
+                    <Density>air</Density>
+                    <PhysicsMaterial>Normal</PhysicsMaterial>
+                    <Scale w="1.000000" h="1.000000" d="1.000000"/>
+                </Physics3DComponent>
+                <TransformComponent>
+                    <Position x="0.000000" y="6.000000" z="0.000000"/>
+                    <Size w="1.000000" h="1.000000" d="1.000000"/>
+                    <Rotation x="45.000000" y="45.000000" z="45.000000"/>
+                </TransformComponent>
+            </Components>
+            <Children/>
+        </Actor>
+    </Actors>
+    <Script preLoad="Worlds/World/world_pre_init.py" postLoad="Worlds/World/world_POST_init.py"/>
+</World>
