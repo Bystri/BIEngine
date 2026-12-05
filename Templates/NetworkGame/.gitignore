@@ -1,0 +1,7 @@
+/out/
+/.vs/
+/Game/
+/Editor/
+/CMakeUserPresets.json
+__pycache__/
+*.pyc

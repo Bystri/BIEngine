@@ -24,6 +24,35 @@ BIEngine - это графический движок с открытым исх
 		
 Пример
 ----------
+Новый проект можно создать из шаблона в папке `Templates`:
+
+```bat
+newproject.bat -List
+newproject.bat -Template NetworkGame -Name MyGame -Output C:\Games
+```
+
+Будет создана папка `C:\Games\MyGame`. При запуске без параметров скрипт
+запрашивает шаблон и имя проекта. Каталог назначения по умолчанию — текущая папка.
+Имена файлов, каталогов и текст `TemplateGameName` заменяются на имя новой игры.
+Для добавления шаблона создайте отдельную папку в `Templates` с таким же маркером.
+
+Созданный проект использует текущую копию BIEngine и её сторонние библиотеки.
+Путь к движку хранится в `CMakeUserPresets.json`. Откройте папку проекта в
+Visual Studio с поддержкой CMake либо выполните команды в x64 Developer Command Prompt
+с доступными CMake и Ninja:
+
+```bat
+cd C:\Games\MyGame
+cmake --preset Debug
+cmake --build --preset Debug
+```
+
+Доступны также конфигурации `Release`, `RelWithDebInfo`, `MinSizeRel` и `Retail`.
+Исполняемые файлы клиента и сервера находятся в `Game`, редактора — в `Editor`.
+Для запуска из командной строки задайте `PYTHONHOME` на папку
+`BIEngine\Source\BIEngine\3rdParty\Python310` внутри репозитория движка
+и запускайте программу из каталога её исполняемого файла.
+
 ![](https://github.com/Bystri/BIEngine/blob/main/example.gif)
 	
 Поддерживаемые операционные системы
