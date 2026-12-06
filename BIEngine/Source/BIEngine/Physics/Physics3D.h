@@ -6,6 +6,7 @@
 
 #include "../Actors/Actor.h"
 #include "../StdLib/String.h"
+#include "../StdLib/DynamicArray.h"
 #include "../Utilities/GameTimer.h"
 #include "../ResourceCache/XmlLoader.h"
 
@@ -23,6 +24,17 @@ public:
       DYNAMIC,   // Учавствуют в полноценной физической симуляции
       KINEMATIC, // Могут двигаться благодаря прямым командам пользователя, но эффект от взаимодейтсвия будет односторонним - динамические объект будут реагировать на движение кинематических объектов, но не наоборот
       STATIC     // Вообще не учавствуют в физической симуляции (например, триггеры)
+   };
+
+   struct Shape {
+      enum class Type { Box, Sphere, Capsule, TriangleMesh };
+      Type type;
+      glm::vec3 center{0.0f};
+      glm::vec3 dimensions{0.0f};
+      float radius = 0.0f;
+      float height = 0.0f;
+      DynamicArray<glm::vec3> vertices;
+      DynamicArray<glm::ivec3> triangles;
    };
 
    struct ShapeCreationParams {
@@ -47,10 +59,7 @@ public:
    virtual void DrawRenderDiagnostics() = 0;
 
    // Инициализация физических объектов
-   virtual void AddSphere(float radius, const ShapeCreationParams& creationParams) = 0;
-   virtual void AddBox(const glm::vec3& dimensions, const ShapeCreationParams& creationParams) = 0;
-   virtual void AddCapsule(const float radius, const float height, const ShapeCreationParams& creationParams) = 0;
-   virtual void AddPointCloud(const glm::vec3* verts, int numPoints, const ShapeCreationParams& creationParams) = 0;
+   virtual void AddShapes(const DynamicArray<Shape>& shapes, const ShapeCreationParams& params) = 0;
    virtual void RemoveActor(ActorId id) = 0;
 
    // Взаимодейтсвие с физическим миром

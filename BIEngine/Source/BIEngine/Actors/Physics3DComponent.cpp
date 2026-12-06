@@ -1,5 +1,7 @@
 ﻿#include "Physics3DComponent.h"
 
+#include <cmath>
+
 #include "TransformComponent.h"
 #include "../Physics/Physics3D.h"
 #include "../Utilities/String.h"
@@ -9,12 +11,122 @@ namespace BIEngine {
 
 const ComponentId Physics3DComponent::g_CompId = "Physics3DComponent";
 
-Physics3DComponent::Physics3DComponent()
-{
-   m_rigidBodyScale = glm::vec3(1.f, 1.f, 1.f);
+namespace {
+using Shape = IGamePhysics3D::Shape;
+using Element = tinyxml2::XMLElement;
 
-   m_shape = Shape3D::NONE;
-   m_bodyType = IGamePhysics3D::BodyType::DYNAMIC;
+bool ReadFloat(const Element* node, const char* name, float& value)
+{
+   return node->QueryFloatAttribute(name, &value) == tinyxml2::XML_SUCCESS && std::isfinite(value);
+}
+
+bool ReadVector(const Element* node, glm::vec3& value)
+{
+   return ReadFloat(node, "x", value.x) && ReadFloat(node, "y", value.y) && ReadFloat(node, "z", value.z);
+}
+
+bool ReadShape(const Element* node, Shape& shape)
+{
+   if ((node->Attribute("x") || node->Attribute("y") || node->Attribute("z")) && !ReadVector(node, shape.center)) {
+      return false;
+   }
+
+   const String tag(node->Name());
+   if (tag == "Box") {
+      shape.type = Shape::Type::Box;
+      return ReadFloat(node, "width", shape.dimensions.x) && ReadFloat(node, "height", shape.dimensions.y) && ReadFloat(node, "depth", shape.dimensions.z) && glm::all(glm::greaterThanEqual(shape.dimensions, glm::vec3(0))) && shape.dimensions != glm::vec3(0);
+   }
+
+   if (tag == "Sphere" || tag == "Capsule") {
+      shape.type = tag == "Sphere" ? Shape::Type::Sphere : Shape::Type::Capsule;
+      return ReadFloat(node, "radius", shape.radius) && shape.radius > 0 && (shape.type == Shape::Type::Sphere || (ReadFloat(node, "height", shape.height) && shape.height >= 0));
+   }
+
+   if (tag != "TriangleMesh") {
+      return false;
+   }
+
+   shape.type = Shape::Type::TriangleMesh;
+   for (auto child = node->FirstChildElement(); child; child = child->NextSiblingElement()) {
+      const String name(child->Name());
+      if (name == "Vertex") {
+         if (!ReadVector(child, shape.vertices.EmplaceBack())) {
+            return false;
+         }
+      } else if (name == "Triangle") {
+         auto& face = shape.triangles.EmplaceBack();
+         if (child->QueryIntAttribute("a", &face.x) || child->QueryIntAttribute("b", &face.y) || child->QueryIntAttribute("c", &face.z)) {
+            return false;
+         }
+      } else {
+         return false;
+      }
+   }
+   for (const auto& face : shape.triangles) {
+      for (int i = 0; i < 3; ++i) {
+         if (face[i] < 0 || static_cast<SizeT>(face[i]) >= shape.vertices.Size()) {
+            return false;
+         }
+      }
+   }
+
+   return !shape.triangles.Empty();
+}
+
+void WriteVector(Element* node, const glm::vec3& value)
+{
+   node->SetAttribute("x", value.x);
+   node->SetAttribute("y", value.y);
+   node->SetAttribute("z", value.z);
+}
+
+void WriteShape(tinyxml2::XMLDocument* doc, Element* shapes, const Shape& shape)
+{
+   Element* node = nullptr;
+   switch (shape.type) {
+      case Shape::Type::Box:
+         node = doc->NewElement("Box");
+         node->SetAttribute("width", shape.dimensions.x);
+         node->SetAttribute("height", shape.dimensions.y);
+         node->SetAttribute("depth", shape.dimensions.z);
+         break;
+      case Shape::Type::Capsule:
+         node = doc->NewElement("Capsule");
+         node->SetAttribute("height", shape.height);
+         node->SetAttribute("radius", shape.radius);
+         break;
+      case Shape::Type::Sphere:
+         node = doc->NewElement("Sphere");
+         node->SetAttribute("radius", shape.radius);
+         break;
+      case Shape::Type::TriangleMesh:
+         node = doc->NewElement("TriangleMesh");
+         for (const auto& v : shape.vertices) {
+            auto child = doc->NewElement("Vertex");
+            WriteVector(child, v);
+            node->LinkEndChild(child);
+         }
+         for (const auto& f : shape.triangles) {
+            auto child = doc->NewElement("Triangle");
+            child->SetAttribute("a", f.x);
+            child->SetAttribute("b", f.y);
+            child->SetAttribute("c", f.z);
+            node->LinkEndChild(child);
+         }
+         break;
+   }
+
+   if (shape.center != glm::vec3(0)) {
+      WriteVector(node, shape.center);
+   }
+
+   shapes->LinkEndChild(node);
+}
+} // namespace
+
+Physics3DComponent::Physics3DComponent()
+   : m_bodyType(IGamePhysics3D::BodyType::DYNAMIC), m_isTrigger(false), m_angularFactor(1.0f)
+{
 }
 
 bool Physics3DComponent::Init(tinyxml2::XMLElement* pData)
@@ -24,59 +136,71 @@ bool Physics3DComponent::Init(tinyxml2::XMLElement* pData)
       return false;
    }
 
-   tinyxml2::XMLElement* pShape = pData->FirstChildElement("Shape");
-   if (pShape) {
-      String shapeStr = pShape->FirstChild()->Value();
-      if (shapeStr == "Sphere")
-         m_shape = Shape3D::SPHERE;
-      else if (shapeStr == "Box")
-         m_shape = Shape3D::BOX;
-      else if (shapeStr == "Capsule")
-         m_shape = Shape3D::CAPSULE;
-      else if (shapeStr == "PointCloud")
-         m_shape = Shape3D::POINT_CLOUD;
-   }
-
+   if (pData->FirstChildElement("Shape") || pData->FirstChildElement("Scale"))
+      return false;
+   auto bodyType = m_bodyType;
    tinyxml2::XMLElement* pBodyType = pData->FirstChildElement("BodyType");
    if (pBodyType) {
-      String typeStr = pBodyType->FirstChild()->Value();
-      if (typeStr == "Dynamic")
-         m_bodyType = IGamePhysics3D::BodyType::DYNAMIC;
-      else if (typeStr == "Kinematic")
-         m_bodyType = IGamePhysics3D::BodyType::KINEMATIC;
-      else if (typeStr == "Static")
-         m_bodyType = IGamePhysics3D::BodyType::STATIC;
+      if (!pBodyType->GetText()) {
+         return false;
+      }
+      String typeStr = pBodyType->GetText();
+      if (typeStr == "Dynamic") {
+         bodyType = IGamePhysics3D::BodyType::DYNAMIC;
+      } else if (typeStr == "Kinematic") {
+         bodyType = IGamePhysics3D::BodyType::KINEMATIC;
+      } else if (typeStr == "Static") {
+         bodyType = IGamePhysics3D::BodyType::STATIC;
+      } else {
+         return false;
+      }
    }
 
+   DynamicArray<Shape> parsed;
+   auto shapes = pData->FirstChildElement("Shapes");
+   if (shapes) {
+      for (auto node = shapes->FirstChildElement(); node; node = node->NextSiblingElement()) {
+         if (!ReadShape(node, parsed.EmplaceBack())) {
+            Logger::WriteErrorLog("Invalid physics shape: %s", node->Name());
+            return false;
+         }
+      }
+   }
+   const auto& effectiveShapes = shapes ? parsed : m_shapes;
+   if (effectiveShapes.Empty())
+   {
+       return false;
+   }
+
+   for (const auto& shape : effectiveShapes) {
+      if (shape.type == Shape::Type::TriangleMesh && bodyType != IGamePhysics3D::BodyType::STATIC) {
+         Logger::WriteErrorLog("TriangleMesh requires a static Physics3DComponent");
+         return false;
+      }
+   }
+
+   if (shapes)
+   {
+       m_shapes = std::move(parsed);
+   }
+   m_bodyType = bodyType;
+
    tinyxml2::XMLElement* pDensity = pData->FirstChildElement("Density");
-   if (pDensity) {
+   if (pDensity && pDensity->GetText()) {
       m_density = pDensity->FirstChild()->Value();
    }
 
    tinyxml2::XMLElement* pMaterial = pData->FirstChildElement("PhysicsMaterial");
-   if (pMaterial) {
+   if (pMaterial && pMaterial->GetText()) {
       m_material = pMaterial->FirstChild()->Value();
    }
 
    tinyxml2::XMLElement* pParamsElement = pData->FirstChildElement("Params");
-   m_isTrigger = false;
    if (pParamsElement) {
       pParamsElement->QueryBoolAttribute("isTrigger", &m_isTrigger);
    }
 
-   tinyxml2::XMLElement* pSizeElement = pData->FirstChildElement("Scale");
-   if (pSizeElement) {
-      double w = 0;
-      double h = 0;
-      double d = 0;
-      pSizeElement->QueryDoubleAttribute("w", &w);
-      pSizeElement->QueryDoubleAttribute("h", &h);
-      pSizeElement->QueryDoubleAttribute("d", &d);
-      m_rigidBodyScale = glm::vec3(w, h, d);
-   }
-
    tinyxml2::XMLElement* pAngularFactor = pData->FirstChildElement("AngularFactor");
-   m_angularFactor = glm::vec3(1.0f, 1.0f, 1.0f);
    if (pAngularFactor) {
       double x = 0;
       double y = 0;
@@ -104,22 +228,7 @@ void Physics3DComponent::Activate()
    creationParams.physicsMaterial = m_material;
    creationParams.isTrigger = m_isTrigger;
 
-   switch (m_shape) {
-      case Shape3D::SPHERE:
-         m_gamePhysics->AddSphere((float)m_rigidBodyScale.x, creationParams);
-         break;
-      case Shape3D::BOX:
-         m_gamePhysics->AddBox(m_rigidBodyScale, creationParams);
-         break;
-      case Shape3D::CAPSULE:
-         m_gamePhysics->AddCapsule(m_rigidBodyScale.x, m_rigidBodyScale.y, creationParams);
-         break;
-      case Shape3D::POINT_CLOUD:
-         Logger::WriteLog(Logger::LogType::ERROR, "Not supported yet!");
-         break;
-      default:
-         break;
-   }
+   m_gamePhysics->AddShapes(m_shapes, creationParams);
 }
 
 void Physics3DComponent::Deactivate()
@@ -131,24 +240,10 @@ tinyxml2::XMLElement* Physics3DComponent::GenerateXml(tinyxml2::XMLDocument* pDo
 {
    tinyxml2::XMLElement* pBaseElement = pDoc->NewElement(GetComponentId().CStr());
 
-   // Shape
-   tinyxml2::XMLElement* pShape = pDoc->NewElement("Shape");
-   tinyxml2::XMLText* pShapeText = nullptr;
-   switch (m_shape) {
-      case Shape3D::SPHERE:
-         pShapeText = pDoc->NewText("Sphere");
-         break;
-      case Shape3D::BOX:
-         pShapeText = pDoc->NewText("Box");
-         break;
-      case Shape3D::POINT_CLOUD:
-         pShapeText = pDoc->NewText("PointCloud");
-         break;
-      default:
-         Logger::WriteLog(Logger::LogType::ERROR, "Unrecognized phycics shape type in Physics3DComponent for actor with ActorID: " + ToString(GetOwner()->GetId()));
-   }
-   pShape->LinkEndChild(pShapeText);
-   pBaseElement->LinkEndChild(pShape);
+   auto shapes = pDoc->NewElement("Shapes");
+   for (const auto& shape : m_shapes)
+      WriteShape(pDoc, shapes, shape);
+   pBaseElement->LinkEndChild(shapes);
 
    // BodyType
    tinyxml2::XMLElement* pBodyType = pDoc->NewElement("BodyType");
@@ -184,12 +279,6 @@ tinyxml2::XMLElement* Physics3DComponent::GenerateXml(tinyxml2::XMLDocument* pDo
    tinyxml2::XMLElement* pParamsElement = pDoc->NewElement("Params");
    pParamsElement->SetAttribute("isTrigger", m_isTrigger);
    pBaseElement->LinkEndChild(pParamsElement);
-
-   tinyxml2::XMLElement* pScale = pDoc->NewElement("Scale");
-   pScale->SetAttribute("w", ToString(m_rigidBodyScale.x).CStr());
-   pScale->SetAttribute("h", ToString(m_rigidBodyScale.y).CStr());
-   pScale->SetAttribute("d", ToString(m_rigidBodyScale.z).CStr());
-   pBaseElement->LinkEndChild(pScale);
 
    tinyxml2::XMLElement* pAngularFactorElement = pDoc->NewElement("AngularFactor");
    pAngularFactorElement->SetAttribute("x", ToString(m_angularFactor.x).CStr());

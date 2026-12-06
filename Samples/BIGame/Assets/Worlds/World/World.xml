@@ -51,11 +51,12 @@
                     <Size w="1.000000" h="1.000000" d="1.000000"/>
                 </BoxRenderComponent>
                 <Physics3DComponent>
-                    <Shape>Box</Shape>
+                    <Shapes>
+                        <Box width="100.000000" height="1.000000" depth="100.000000"/>
+                    </Shapes>
                     <BodyType>Static</BodyType>
                     <Density>air</Density>
                     <PhysicsMaterial>Normal</PhysicsMaterial>
-                    <Scale w="100.000000" h="1.000000" d="100.000000"/>
                 </Physics3DComponent>
                 <TransformComponent>
                     <Position x="0.000000" y="5.000000" z="0.000000"/>
@@ -71,11 +72,12 @@
                     <Model path="Models/dungeon/floor_tile_large/floor_tile_large.obj"/>
                 </ModelRenderComponent>
                 <Physics3DComponent>
-                    <Shape>Box</Shape>
+                    <Shapes>
+                        <Box width="4.000000" height="0.150000" depth="4.000000"/>
+                    </Shapes>
                     <BodyType>Static</BodyType>
                     <Density>air</Density>
                     <PhysicsMaterial>Normal</PhysicsMaterial>
-                    <Scale w="4.000000" h="0.150000" d="4.000000"/>
                 </Physics3DComponent>
                 <TransformComponent>
                     <Position x="22.000000" y="7.000000" z="27.000000"/>
@@ -100,11 +102,12 @@
                 <Actor name="wall_collider_1">
                     <Components>
                         <Physics3DComponent>
-                            <Shape>Box</Shape>
+                            <Shapes>
+                                <Box width="4.000000" height="4.000000" depth="1.000000"/>
+                            </Shapes>
                             <BodyType>Static</BodyType>
                             <Density>air</Density>
                             <PhysicsMaterial>Normal</PhysicsMaterial>
-                            <Scale w="4.000000" h="4.000000" d="1.000000"/>
                         </Physics3DComponent>
                         <TransformComponent>
                             <Position x="0.000000" y="2.000000" z="0.000000"/>
@@ -131,11 +134,12 @@
                 <Actor name="wall_corner_collider_1">
                     <Components>
                         <Physics3DComponent>
-                            <Shape>Box</Shape>
+                            <Shapes>
+                                <Box width="1.000000" height="4.000000" depth="1.500000"/>
+                            </Shapes>
                             <BodyType>Static</BodyType>
                             <Density>air</Density>
                             <PhysicsMaterial>Normal</PhysicsMaterial>
-                            <Scale w="1.000000" h="4.000000" d="1.500000"/>
                         </Physics3DComponent>
                         <TransformComponent>
                             <Position x="0.000000" y="2.000000" z="1.250000"/>
@@ -148,11 +152,12 @@
                 <Actor name="wall_corner_collider_2">
                     <Components>
                         <Physics3DComponent>
-                            <Shape>Box</Shape>
+                            <Shapes>
+                                <Box width="2.000000" height="4.000000" depth="1.000000"/>
+                            </Shapes>
                             <BodyType>Static</BodyType>
                             <Density>air</Density>
                             <PhysicsMaterial>Normal</PhysicsMaterial>
-                            <Scale w="2.000000" h="4.000000" d="1.000000"/>
                         </Physics3DComponent>
                         <TransformComponent>
                             <Position x="-1.000000" y="2.000000" z="0.000000"/>
@@ -171,11 +176,12 @@
                     <Size w="1.000000" h="1.000000" d="1.000000"/>
                 </BoxRenderComponent>
                 <Physics3DComponent>
-                    <Shape>Box</Shape>
+                    <Shapes>
+                        <Box width="20.000000" height="20.000000" depth="20.000000"/>
+                    </Shapes>
                     <BodyType>Static</BodyType>
                     <Density>air</Density>
                     <PhysicsMaterial>Normal</PhysicsMaterial>
-                    <Scale w="20.000000" h="20.000000" d="20.000000"/>
                 </Physics3DComponent>
                 <TransformComponent>
                     <Position x="27.000000" y="0.000000" z="-10.500000"/>
@@ -192,11 +198,12 @@
                     <Size w="1.000000" h="1.000000" d="1.000000"/>
                 </BoxRenderComponent>
                 <Physics3DComponent>
-                    <Shape>Box</Shape>
+                    <Shapes>
+                        <Box width="1.000000" height="1.000000" depth="1.000000"/>
+                    </Shapes>
                     <BodyType>Dynamic</BodyType>
                     <Density>air</Density>
                     <PhysicsMaterial>Normal</PhysicsMaterial>
-                    <Scale w="1.000000" h="1.000000" d="1.000000"/>
                 </Physics3DComponent>
                 <TransformComponent>
                     <Position x="8.000000" y="6.000000" z="-8.000000"/>
@@ -213,11 +220,12 @@
                     <Size w="1.000000" h="1.000000" d="1.000000"/>
                 </BoxRenderComponent>
                 <Physics3DComponent>
-                    <Shape>Box</Shape>
+                    <Shapes>
+                        <Box width="1.000000" height="1.000000" depth="1.000000"/>
+                    </Shapes>
                     <BodyType>Dynamic</BodyType>
                     <Density>air</Density>
                     <PhysicsMaterial>Normal</PhysicsMaterial>
-                    <Scale w="1.000000" h="1.000000" d="1.000000"/>
                 </Physics3DComponent>
                 <TransformComponent>
                     <Position x="-8.000000" y="6.000000" z="8.000000"/>
@@ -234,11 +242,12 @@
                     <Size w="1.000000" h="1.000000" d="1.000000"/>
                 </BoxRenderComponent>
                 <Physics3DComponent>
-                    <Shape>Box</Shape>
+                    <Shapes>
+                        <Box width="1.000000" height="1.000000" depth="1.000000"/>
+                    </Shapes>
                     <BodyType>Dynamic</BodyType>
                     <Density>air</Density>
                     <PhysicsMaterial>Normal</PhysicsMaterial>
-                    <Scale w="1.000000" h="1.000000" d="1.000000"/>
                 </Physics3DComponent>
 				<ScriptComponent>
 					<ScriptObject modulePath="Combat.DamagableComponent" className="DamagableComponent"/>
@@ -260,11 +269,12 @@
                     <Size w="1.000000" h="1.000000" d="1.000000"/>
                 </BoxRenderComponent>
                 <Physics3DComponent>
-                    <Shape>Box</Shape>
+                    <Shapes>
+                        <Box width="1.000000" height="1.000000" depth="1.000000"/>
+                    </Shapes>
                     <BodyType>Dynamic</BodyType>
                     <Density>air</Density>
                     <PhysicsMaterial>Normal</PhysicsMaterial>
-                    <Scale w="1.000000" h="1.000000" d="1.000000"/>
                 </Physics3DComponent>
 				<ScriptComponent>
 					<ScriptObject modulePath="Combat.DamagableComponent" className="DamagableComponent"/>
@@ -415,11 +425,12 @@
                     <Size w="1.000000" h="1.000000" d="1.000000"/>
                 </BoxRenderComponent>
                 <Physics3DComponent>
-                    <Shape>Box</Shape>
+                    <Shapes>
+                        <Box width="1.000000" height="1.000000" depth="1.000000"/>
+                    </Shapes>
                     <BodyType>Dynamic</BodyType>
                     <Density>air</Density>
                     <PhysicsMaterial>Normal</PhysicsMaterial>
-                    <Scale w="1.000000" h="1.000000" d="1.000000"/>
                 </Physics3DComponent>
                 <TransformComponent>
                     <Position x="0.000000" y="6.000000" z="0.000000"/>

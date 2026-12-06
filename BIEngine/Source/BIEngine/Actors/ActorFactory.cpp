@@ -263,7 +263,7 @@ SharedPtr<ActorComponent> ActorFactory::CreateComponent(SharedPtr<Actor> pActor,
    // Инициализируем компонент
    if (pComponent) {
       if (!pComponent->Init(pData)) {
-         Logger::WriteErrorLog("Component failed to initialize : %s", name.CStr());
+         Logger::WriteErrorLog("Component failed to initialize : %s for actor %s", name.CStr(), pActor->GetName().CStr());
          return SharedPtr<ActorComponent>();
       }
    }

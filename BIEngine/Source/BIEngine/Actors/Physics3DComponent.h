@@ -34,23 +34,13 @@ public:
    void Stop();
 
 protected:
-   enum class Shape3D {
-      BOX,
-      SPHERE,
-      CAPSULE,
-      POINT_CLOUD,
-      NONE
-   };
-
-
-   Shape3D m_shape;
+   DynamicArray<IGamePhysics3D::Shape> m_shapes;
    IGamePhysics3D::BodyType m_bodyType;
    String m_density;
    String m_material;
 
    bool m_isTrigger;
 
-   glm::vec3 m_rigidBodyScale;
    glm::vec3 m_angularFactor;
 
    SharedPtr<IGamePhysics3D> m_gamePhysics;

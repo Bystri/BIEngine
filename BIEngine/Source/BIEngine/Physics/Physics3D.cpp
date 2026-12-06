@@ -63,13 +63,7 @@ public:
 
    virtual void DrawRenderDiagnostics() override {}
 
-   virtual void AddSphere(float radius, const ShapeCreationParams& creationParams) override {}
-
-   virtual void AddBox(const glm::vec3& dimensions, const ShapeCreationParams& creationParams) override {}
-
-   virtual void AddCapsule(const float radius, const float height, const ShapeCreationParams& creationParams) override {}
-
-   virtual void AddPointCloud(const glm::vec3* verts, int numPoints, const ShapeCreationParams& creationParams) override {}
+   virtual void AddShapes(const DynamicArray<Shape>&, const ShapeCreationParams&) override {}
 
    virtual void RemoveActor(ActorId id) override {}
 
@@ -309,10 +303,7 @@ public:
 
    virtual void DrawRenderDiagnostics() override;
 
-   virtual void AddSphere(float radius, const ShapeCreationParams& creationParams) override;
-   virtual void AddBox(const glm::vec3& dimensions, const ShapeCreationParams& creationParams) override;
-   virtual void AddCapsule(const float radius, const float height, const ShapeCreationParams& creationParams) override;
-   virtual void AddPointCloud(const glm::vec3* verts, int numPoints, const ShapeCreationParams& creationParams) override;
+   virtual void AddShapes(const DynamicArray<Shape>& shapes, const ShapeCreationParams& params) override;
    virtual void RemoveActor(ActorId id) override;
 
    // Применяет силу к объекту
@@ -582,9 +573,7 @@ void Physics3D::AddShape(btCollisionShape* const pShape, const float volume, con
 
    glm::mat4 transform = glm::mat4(1.0f);
    transform = glm::translate(transform, creationParams.pos);
-   transform = glm::rotate(transform, glm::radians(creationParams.eulerAngles.x), glm::vec3(1.0f, 0.0f, 0.0f));
-   transform = glm::rotate(transform, glm::radians(creationParams.eulerAngles.y), glm::vec3(0.0f, 1.0f, 0.0f));
-   transform = glm::rotate(transform, glm::radians(creationParams.eulerAngles.z), glm::vec3(0.0f, 0.0f, 1.0f));
+   transform *= glm::mat4_cast(glm::quat(glm::radians(creationParams.eulerAngles)));
 
    ActorMotionState* const myMotionState = new ActorMotionState(transform);
 
@@ -612,54 +601,52 @@ void Physics3D::AddShape(btCollisionShape* const pShape, const float volume, con
    m_rigidBodyToActorId[body] = creationParams.actorId;
 }
 
-void Physics3D::AddSphere(float radius, const ShapeCreationParams& creationParams)
+void Physics3D::AddShapes(const DynamicArray<Shape>& shapes, const ShapeCreationParams& params)
 {
-   btSphereShape* const collisionShape = new btSphereShape(radius);
-
-   // calculate absolute mass from specificGravity
-   float const volume = (4.f / 3.f) * M_PI * radius * radius * radius;
-
-   AddShape(collisionShape, volume, creationParams);
-}
-
-void Physics3D::AddBox(const glm::vec3& dimensions, const ShapeCreationParams& creationParams)
-{
-   glm::vec3 dimensionsHalfExtents = dimensions;
-   dimensionsHalfExtents.x /= 2;
-   dimensionsHalfExtents.y /= 2;
-   dimensionsHalfExtents.z /= 2;
-
-   btBoxShape* const collisionShape = new btBoxShape(Vec3_to_btVector3(dimensionsHalfExtents));
-
-   float const volume = dimensions.x * dimensions.y * dimensions.z;
-
-   AddShape(collisionShape, volume, creationParams);
-}
-
-void Physics3D::AddCapsule(const float radius, const float height, const ShapeCreationParams& creationParams)
-{
-   btCapsuleShape* const collisionShape = new btCapsuleShape(radius, height);
-
-   const float volume = ((4.0f / 3.0f) * radius + height) * M_PI * radius * radius;
-
-   AddShape(collisionShape, volume, creationParams);
-}
-
-void Physics3D::AddPointCloud(const glm::vec3* verts, int numPoints, const ShapeCreationParams& creationParams)
-{
-   btConvexHullShape* const collisionShape = new btConvexHullShape();
-
-   for (int ii = 0; ii < numPoints; ++ii) {
-      collisionShape->addPoint(Vec3_to_btVector3(verts[ii]));
+   if (shapes.Empty())
+   {
+       return;
    }
 
-   btVector3 aabbMin(0, 0, 0), aabbMax(0, 0, 0);
-   collisionShape->getAabb(btTransform::getIdentity(), aabbMin, aabbMax);
+   btCompoundShape* compound = nullptr;
+   if (shapes.Size() > 1 || shapes.Front().center != glm::vec3(0))
+   {
+       compound = new btCompoundShape();
+   }
 
-   btVector3 const aabbExtents = aabbMax - aabbMin;
-   float const volume = aabbExtents.x() * aabbExtents.y() * aabbExtents.z();
+   float volume = 0.0f;
+   btCollisionShape* child = nullptr;
+   for (const auto& shape : shapes) {
+      switch (shape.type) {
+         case Shape::Type::Box:
+            child = new btBoxShape(Vec3_to_btVector3(shape.dimensions * 0.5f));
+            volume += shape.dimensions.x * shape.dimensions.y * shape.dimensions.z;
+            break;
+         case Shape::Type::Sphere:
+            child = new btSphereShape(shape.radius);
+            volume += (4.0f / 3.0f) * SIMD_PI * shape.radius * shape.radius * shape.radius;
+            break;
+         case Shape::Type::Capsule:
+            child = new btCapsuleShape(shape.radius, shape.height);
+            volume += ((4.0f / 3.0f) * shape.radius + shape.height) * SIMD_PI * shape.radius * shape.radius;
+            break;
+         case Shape::Type::TriangleMesh: {
+            auto mesh = new btTriangleMesh();
+            for (const auto& face : shape.triangles)
+               mesh->addTriangle(Vec3_to_btVector3(shape.vertices[face.x]), Vec3_to_btVector3(shape.vertices[face.y]),
+                                 Vec3_to_btVector3(shape.vertices[face.z]));
+            child = new btBvhTriangleMeshShape(mesh, true);
+            break;
+         }
+      }
+      if (compound) {
+         btTransform local = btTransform::getIdentity();
+         local.setOrigin(Vec3_to_btVector3(shape.center));
+         compound->addChildShape(local, child);
+      }
+   }
 
-   AddShape(collisionShape, volume, creationParams);
+   AddShape(compound ? compound : child, volume, params);
 }
 
 void Physics3D::RemoveActor(ActorId id)
@@ -693,9 +680,13 @@ bool Physics3D::Translate(ActorId aid, const glm::vec3& displacement, const glm:
 
     if (btRigidBody* const body = FindBulletRigidBody(aid)) {
         btCollisionShape* const collisionShape = body->getCollisionShape();
-        Assert(collisionShape && collisionShape->isConvex(), "A kinematic character requires a convex collision shape");
-        if (!collisionShape || !collisionShape->isConvex()) {
+        const auto compound = collisionShape->isCompound() ? static_cast<btCompoundShape*>(collisionShape) : nullptr;
+        if (!compound && !collisionShape->isConvex())
             return false;
+        if (compound) {
+            for (int i = 0; i < compound->getNumChildShapes(); ++i)
+                if (!compound->getChildShape(i)->isConvex())
+                    return false;
         }
 
         glm::mat4 rotationTransform = glm::mat4(1.0f);
@@ -722,8 +713,6 @@ bool Physics3D::Translate(ActorId aid, const glm::vec3& displacement, const glm:
             callback.m_collisionFilterGroup = btBroadphaseProxy::DefaultFilter;
             callback.m_collisionFilterMask = btBroadphaseProxy::AllFilter;
         };
-
-        btConvexShape* const convexShape = static_cast<btConvexShape*>(collisionShape);
 
         constexpr int MAX_PENETRATION_RECOVERY_ITERATIONS = 4;
         for (int i = 0; i < MAX_PENETRATION_RECOVERY_ITERATIONS; ++i) {
@@ -753,7 +742,15 @@ bool Physics3D::Translate(ActorId aid, const glm::vec3& displacement, const glm:
 
             KinematicSweepCallback sweepCallback(body, resolvedTransform.getOrigin(), targetTransform.getOrigin());
             configureCallback(sweepCallback);
-            m_pDynamicsWorld->convexSweepTest(convexShape, resolvedTransform, targetTransform, sweepCallback);
+            if (compound) {
+                for (int child = 0; child < compound->getNumChildShapes(); ++child) {
+                    const auto local = compound->getChildTransform(child);
+                    const auto convex = static_cast<btConvexShape*>(compound->getChildShape(child));
+                    m_pDynamicsWorld->convexSweepTest(convex, resolvedTransform * local, targetTransform * local, sweepCallback);
+                }
+            } else {
+                m_pDynamicsWorld->convexSweepTest(static_cast<btConvexShape*>(collisionShape), resolvedTransform, targetTransform, sweepCallback);
+            }
 
             if (!sweepCallback.hasHit()) {
                 resolvedTransform = targetTransform;
@@ -1013,6 +1010,25 @@ ActorId Physics3D::FindActorID(const btRigidBody* const pBody) const
    return Actor::INVALID_ACTOR_ID;
 }
 
+// Bullet does not own compound children or the mesh backing a BVH shape.
+static void DeleteShape(btCollisionShape* shape)
+{
+   if (shape->isCompound()) {
+      auto compound = static_cast<btCompoundShape*>(shape);
+      for (int i = compound->getNumChildShapes() - 1; i >= 0; --i) {
+         auto child = compound->getChildShape(i);
+         compound->removeChildShapeByIndex(i);
+         DeleteShape(child);
+      }
+   } else if (shape->getShapeType() == TRIANGLE_MESH_SHAPE_PROXYTYPE) {
+      auto mesh = static_cast<btBvhTriangleMeshShape*>(shape)->getMeshInterface();
+      delete shape;
+      delete mesh;
+      return;
+   }
+   delete shape;
+}
+
 void Physics3D::RemoveCollisionObject(btCollisionObject* const pBodyToRemove)
 {
    // Сначала удаляем объект из симуляции
@@ -1034,7 +1050,7 @@ void Physics3D::RemoveCollisionObject(btCollisionObject* const pBodyToRemove)
    if (btRigidBody* const body = btRigidBody::upcast(pBodyToRemove)) {
       // delete the components of the object
       delete body->getMotionState();
-      delete body->getCollisionShape();
+      DeleteShape(body->getCollisionShape());
 
       for (int ii = body->getNumConstraintRefs() - 1; ii >= 0; --ii) {
          btTypedConstraint* const constraint = body->getConstraintRef(ii);
