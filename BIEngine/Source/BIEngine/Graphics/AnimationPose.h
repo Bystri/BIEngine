@@ -38,6 +38,8 @@ private:
 
 class AnimationPose {
 public:
+   void Clear() { m_boneTransformInfos.Clear(); }
+
    void SetBonePosition(const String& boneName, const glm::vec3 pos)
    {
       m_boneTransformInfos[boneName].m_position = pos;

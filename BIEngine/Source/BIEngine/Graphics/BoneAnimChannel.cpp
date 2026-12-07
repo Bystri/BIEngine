@@ -10,8 +10,7 @@ static float getCurveU(const DynamicArray<float>& framesTimes, const float anima
       }
    }
 
-   Assert(false, "There is no position in channel's bone for time %f", animationTime);
-   return -1;
+   return static_cast<float>(framesTimes.Size() - 1);
 }
 
 BoneAnimTranformInfo BoneAnimChannel::GetTransformAtTime(float animationTime)

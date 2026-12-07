@@ -122,7 +122,11 @@ public:
       Assert(this->m_ctrlPoints.Size() > 0, "No points for interpolation");
 
       int idx = static_cast<int>(u);
-      Assert(idx < this->m_ctrlPoints.Size() - 3 && idx >= 0, "Provided interpolation param is out of range [0, %d)", this->m_ctrlPoints.Size());
+      const auto lastKnot = this->m_ctrlPoints.Size() - 3;
+      if (u == static_cast<T>(lastKnot)) {
+         return this->m_ctrlPoints[lastKnot + 1];
+      }
+      Assert(idx < lastKnot && idx >= 0, "Provided interpolation param is out of range [0, %d]", lastKnot);
 
       static const Matrix<T, 4, 4> B = {{0.0f, -0.5f, 1.0f, -0.5f}, {1.0f, 0.0f, -2.5f, 1.5f}, {0.0f, 0.5f, 2.0f, -1.5f}, {0.0f, 0.0f, -0.5f, 0.5f}};
 

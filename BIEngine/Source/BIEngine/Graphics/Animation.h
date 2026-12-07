@@ -21,6 +21,8 @@ public:
 
    float GetDuration() const { return m_duration; }
 
+   float GetDurationSeconds() const { return m_ticksPerSecond > 0 && m_duration > 0.0f ? m_duration / m_ticksPerSecond : 0.0f; }
+
    bool IsLooped() const { return m_isLooped; }
 
 private:
