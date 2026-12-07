@@ -29,9 +29,16 @@ bool NetworkServer::IsClientConnected(PeerId clientId) const
    return m_clientIdxToAddressMap.Find(clientId) != m_clientIdxToAddressMap.End();
 }
 
-void NetworkServer::Update()
+void NetworkServer::Update(float totalTime)
 {
-   ReadIncomingPackets();
+   ReadIncomingPackets(totalTime);
+   constexpr float peerTimeoutSeconds = 10.0f;
+   for (auto i = m_clientIds.Size(); i > 0; --i) {
+      const auto id = m_clientIds[i - 1];
+      if (totalTime - m_clientIdxToAddressMap[id].lastPacketTime >= peerTimeoutSeconds) {
+         DisconnectClient(id);
+      }
+   }
 }
 
 UniquePtr<InputMemoryBitStream> NetworkServer::ReceivePacket(PeerId clientId)
@@ -62,7 +69,7 @@ bool NetworkServer::SendPacket(PeerId clientId, const OutputMemoryBitStream& out
    OutputMemoryBitStream packet;
    Serialize(packet, kPayloadCC);
    packet.WriteBits(outputStream.GetBufferPtr().Get(), outputStream.GetBitLength());
-   SendPacketInternal(packet, itr->second);
+   SendPacketInternal(packet, itr->second.address);
 
    return true;
 }
@@ -74,7 +81,7 @@ void NetworkServer::SendPacketInternal(const OutputMemoryBitStream& outputStream
 }
 
 // ALL THE SAME
-void NetworkServer::ReadIncomingPackets()
+void NetworkServer::ReadIncomingPackets(float totalTime)
 {
    SocketAddress fromAddress;
 
@@ -89,29 +96,28 @@ void NetworkServer::ReadIncomingPackets()
       if (readByteCount == 0) {
          // nothing to read
          break;
-      } else if (readByteCount == -WSAECONNRESET) {
-         // port closed on other end, so DC this person immediately
-         HandleConnectionReset(fromAddress);
+      } else if (readByteCount < 0) {
+         // Winsock does not identify a UDP peer reliably on a failed receive.
+         break;
       } else if (readByteCount > 0) {
          inputStream.ResetToCapacity(readByteCount);
          ++receivedPackedCount;
 
-         ProcessPacket(inputStream, fromAddress);
-      } else {
-         // uhoh, error? exit or just keep going?
+         ProcessPacket(inputStream, fromAddress, totalTime);
       }
    }
 }
 
-void NetworkServer::ProcessPacket(InputMemoryBitStream& inputStream, const SocketAddress& fromAddress)
+void NetworkServer::ProcessPacket(InputMemoryBitStream& inputStream, const SocketAddress& fromAddress, float totalTime)
 {
    // try to get the client proxy for this address
    // pass this to the client proxy to process
    auto it = m_addressToClientMap.Find(fromAddress);
    if (it == m_addressToClientMap.End()) {
       // didn't find one? it's a new cilent..is the a HELO? if so, create a client proxy...
-      HandlePacketFromNewClient(inputStream, fromAddress);
+      HandlePacketFromNewClient(inputStream, fromAddress, totalTime);
    } else {
+      m_clientIdxToAddressMap[it->second].lastPacketTime = totalTime;
       ProcessPacket((*it).second, inputStream);
    }
 }
@@ -144,10 +150,10 @@ void NetworkServer::SendWelcomePacket(PeerId clientId)
 
    Logger::WriteMsgLog("Server Welcoming, new client with id %d", clientId);
 
-   SendPacketInternal(welcomePacket, m_clientIdxToAddressMap[clientId]);
+   SendPacketInternal(welcomePacket, m_clientIdxToAddressMap[clientId].address);
 }
 
-void NetworkServer::HandlePacketFromNewClient(InputMemoryBitStream& inputStream, const SocketAddress& fromAddress)
+void NetworkServer::HandlePacketFromNewClient(InputMemoryBitStream& inputStream, const SocketAddress& fromAddress, float totalTime)
 {
    // read the beginning- is it a hello?
    uint32_t packetType;
@@ -155,7 +161,7 @@ void NetworkServer::HandlePacketFromNewClient(InputMemoryBitStream& inputStream,
 
    if (packetType == kHelloCC) {
       m_addressToClientMap[fromAddress] = m_nextClientId;
-      m_clientIdxToAddressMap.Insert(m_nextClientId, fromAddress);
+      m_clientIdxToAddressMap.Insert(m_nextClientId, ClientEndpoint{fromAddress, totalTime});
       m_clientIds.PushBack(m_nextClientId);
 
       // and welcome the client...
@@ -171,11 +177,9 @@ void NetworkServer::HandlePacketFromNewClient(InputMemoryBitStream& inputStream,
    }
 }
 
-void NetworkServer::HandleConnectionReset(const SocketAddress& fromAddress)
+void NetworkServer::DisconnectClient(PeerId disconnectedClient)
 {
-   const PeerId disconnectedClient = m_addressToClientMap[fromAddress];
-
-   m_addressToClientMap.Erase(fromAddress);
+   m_addressToClientMap.Erase(m_clientIdxToAddressMap[disconnectedClient].address);
    m_clientIdxToAddressMap.Erase(disconnectedClient);
    m_clintIdxToPayloadPacketQueueMap.Erase(disconnectedClient);
    m_clientIds.Erase(Find(m_clientIds.Begin(), m_clientIds.End(), disconnectedClient));

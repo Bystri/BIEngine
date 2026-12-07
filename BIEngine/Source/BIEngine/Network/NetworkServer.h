@@ -11,7 +11,11 @@ namespace BIEngine {
 
 class NetworkServer {
    using AddressToClientMap = HashMap<SocketAddress, PeerId>;
-   using IntToClientMap = HashMap<PeerId, SocketAddress>;
+   struct ClientEndpoint {
+      SocketAddress address;
+      float lastPacketTime;
+   };
+   using IntToClientMap = HashMap<PeerId, ClientEndpoint>;
    using IntToQueueMap = HashMap<PeerId, Queue<InputMemoryBitStream>>;
 
    static const uint32_t kHelloCC = 'HELO';
@@ -24,22 +28,22 @@ public:
    bool IsClientConnected(PeerId clientId) const;
    int GetConnectedClientsNum() const { return m_addressToClientMap.Size(); }
 
-   void Update();
+   void Update(float totalTime);
 
    UniquePtr<InputMemoryBitStream> ReceivePacket(PeerId clientId);
    bool SendPacket(PeerId clientId, const OutputMemoryBitStream& outputStream);
 
 private:
-   void ReadIncomingPackets();
+   void ReadIncomingPackets(float totalTime);
 
-   void ProcessPacket(InputMemoryBitStream& inputStream, const SocketAddress& fromAddress);
+   void ProcessPacket(InputMemoryBitStream& inputStream, const SocketAddress& fromAddress, float totalTime);
    void ProcessPacket(PeerId clientId, InputMemoryBitStream& inputStream);
    void SendPacketInternal(const OutputMemoryBitStream& outputStream, const SocketAddress& fromAddress);
 
    void SendWelcomePacket(PeerId clientId);
 
-   void HandlePacketFromNewClient(InputMemoryBitStream& inputStream, const SocketAddress& fromAddress);
-   void HandleConnectionReset(const SocketAddress& fromAddress);
+   void HandlePacketFromNewClient(InputMemoryBitStream& inputStream, const SocketAddress& fromAddress, float totalTime);
+   void DisconnectClient(PeerId clientId);
 
 private:
    UdpSocketPtr m_socket;

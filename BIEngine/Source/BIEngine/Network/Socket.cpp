@@ -68,6 +68,7 @@ int UdpSocket::ReceiveFrom(void* buffer, int maxLen, SocketAddress& from)
    if (errCode == WSAEWOULDBLOCK) {
       return 0;
    }
+   if (errCode == WSAECONNRESET) return -errCode;
 
    Logger::WriteErrorLog("Udp socket error - ReceiveFrom; Error code: %d", errCode);
    return -errCode;

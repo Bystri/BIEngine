@@ -33,7 +33,7 @@ TEST_F(NetworkClient_NetworkServer, Connection) {
 
 	float time = 0.0f;
 	for (int i = 0; i < 10; ++i) {
-		server.Update();
+		server.Update(time);
 		client.Update(time);
 
 		time += 0.5f;
@@ -64,7 +64,7 @@ TEST_F(NetworkClient_NetworkServer, MultiplyClientConnection) {
 
 	float time = 0.0f;
 	for (int i = 0; i < 10; ++i) {
-		server.Update();
+		server.Update(time);
 		for (int i = 0; i < CLIENT_NUM; ++i) {
 			client[i].Update(time);
 		}
@@ -92,7 +92,7 @@ TEST_F(NetworkClient_NetworkServer, ClientSendPacket) {
 
 	float time = 0.0f;
 	for (int i = 0; i < 10; ++i) {
-		server.Update();
+		server.Update(time);
 		client.Update(time);
 
 		time += 0.5f;
@@ -111,7 +111,7 @@ TEST_F(NetworkClient_NetworkServer, ClientSendPacket) {
 		ASSERT_TRUE(client.SendPacket(packet));
 	}
 
-	server.Update();
+	server.Update(time);
 	
 	int cnt = 0;
 	while (BIEngine::UniquePtr<BIEngine::InputMemoryBitStream> pStream = server.ReceivePacket(client.GetClientId())) {
@@ -149,7 +149,7 @@ TEST_F(NetworkClient_NetworkServer, MultiplyClientSendPacket) {
 
 	float time = 0.0f;
 	for (int i = 0; i < 10; ++i) {
-		server.Update();
+		server.Update(time);
 		for (int i = 0; i < CLIENT_NUM; ++i) {
 			client[i].Update(time);
 		}
@@ -172,7 +172,7 @@ TEST_F(NetworkClient_NetworkServer, MultiplyClientSendPacket) {
 		ASSERT_TRUE(client[i].SendPacket(packet));
 	}
 
-	server.Update();
+	server.Update(time);
 
 	int cnt = 0;
 	for (int i = 0; i < server.GetConnectedClientsNum(); ++i) {
@@ -207,7 +207,7 @@ TEST_F(NetworkClient_NetworkServer, ServerSendPacket) {
 
 	float time = 0.0f;
 	for (int i = 0; i < 10; ++i) {
-		server.Update();
+		server.Update(time);
 		client.Update(time);
 
 		time += 0.5f;
@@ -264,7 +264,7 @@ TEST_F(NetworkClient_NetworkServer, SendPacketSendPacketToMultiplyClient) {
 
 	float time = 0.0f;
 	for (int i = 0; i < 10; ++i) {
-		server.Update();
+		server.Update(time);
 		for (int i = 0; i < CLIENT_NUM; ++i) {
 			client[i].Update(time);
 		}

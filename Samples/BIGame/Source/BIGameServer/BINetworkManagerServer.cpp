@@ -20,7 +20,7 @@ bool BINetworkManagerServer::Init(uint16_t port, int maxClients)
 
 void BINetworkManagerServer::Update(const BIEngine::GameTimer& gt)
 {
-   m_networkServer.Update();
+   m_networkServer.Update(gt.TotalTime());
 
    for (int i = 0; i < m_clients.Size(); ++i) {
       if (m_clients[i] == BIEngine::INVALID_PEER_ID) {
