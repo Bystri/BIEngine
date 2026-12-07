@@ -429,10 +429,8 @@ inline typename DynamicArray<T>::Iterator DynamicArray<T>::Insert(const Iterator
 template <typename T>
 inline typename DynamicArray<T>::Iterator DynamicArray<T>::Erase(const Iterator& pos)
 {
-   Allocator().destroy(pos);
-
    std::move(pos + 1, m_pEnd, pos);
-   --m_pEnd;
+   PopBack();
 
    return pos;
 }

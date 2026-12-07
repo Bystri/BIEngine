@@ -54,6 +54,7 @@ public:
    virtual bool Initialize() override { return true; }
 
    virtual void SetGravity(const glm::vec3& gravity) override {};
+   glm::vec3 GetGravity() const override { return glm::vec3(0.0f); }
 
    virtual void BeforeUpdate(const HashMap<ActorId, SharedPtr<Actor>>& actorMap) override {};
 
@@ -71,9 +72,11 @@ public:
 
    virtual void ApplyTorque(const glm::vec3& torque, ActorId aid) override {}
 
-   virtual bool Translate(ActorId aid, const glm::vec3& displacement, const glm::vec3& angles) override { return true; }
+   bool Translate(ActorId, const glm::vec3&, const glm::vec3&, const StopOnContact&) override { return true; }
 
    virtual RaycastInfo Raycast(const glm::vec3& from, const glm::vec3& to) override { return RaycastInfo(); }
+   RaycastInfo RaycastActor(ActorId, const glm::vec3&, const glm::vec3&) override { return {}; }
+   float SphereCastFraction(const glm::vec3&, const glm::vec3&, float, ActorId) override { return 1.0f; }
 
    virtual void RotateY(ActorId actorId, float angleRadians) override {}
 
@@ -296,6 +299,7 @@ public:
    virtual bool Initialize() override;
    // Задает двумерный вектор гравитации.
    virtual void SetGravity(const glm::vec3& gravity) override;
+   glm::vec3 GetGravity() const override { return btVector3_to_Vec3(m_pDynamicsWorld->getGravity()); }
 
    virtual void BeforeUpdate(const HashMap<ActorId, SharedPtr<Actor>>& actorMap) override;
    virtual void OnUpdate(float dt) override;
@@ -312,8 +316,10 @@ public:
    virtual void ApplyTorque(const glm::vec3& torque, ActorId aid) override;
 
    virtual RaycastInfo Raycast(const glm::vec3& from, const glm::vec3& to) override;
+   float SphereCastFraction(const glm::vec3& from, const glm::vec3& to, float radius, ActorId ignoredActor) override;
 
-   bool Translate(ActorId aid, const glm::vec3& displacement, const glm::vec3& angles);
+   bool Translate(ActorId aid, const glm::vec3& displacement, const glm::vec3& angles, const StopOnContact& stopOnContact) override;
+   RaycastInfo RaycastActor(ActorId actor, const glm::vec3& from, const glm::vec3& to) override;
    // Напрямую задает поворот физического объекта.
    // Следует быть с этим аккуратнее, так как данная процедура способна сломать физическую симуляцию
    virtual void RotateY(ActorId actorId, float const deltaAngleRadians);
@@ -674,7 +680,7 @@ void Physics3D::ApplyTorque(const glm::vec3& torque, ActorId aid)
    }
 }
 
-bool Physics3D::Translate(ActorId aid, const glm::vec3& displacement, const glm::vec3& angles)
+bool Physics3D::Translate(ActorId aid, const glm::vec3& displacement, const glm::vec3& angles, const StopOnContact& stopOnContact)
 {
     constexpr float RECOVERY_OFFSET = 0.02;
 
@@ -765,6 +771,16 @@ bool Physics3D::Translate(ActorId aid, const glm::vec3& displacement, const glm:
             const btScalar travelFraction = btMax(btScalar(0.0f), sweepCallback.m_closestHitFraction - skinFraction);
             resolvedTransform.getOrigin() += remainingDisplacement * travelFraction;
 
+            if (stopOnContact) {
+                btVector3 boundsMin, boundsMax;
+                collisionShape->getAabb(resolvedTransform, boundsMin, boundsMax);
+                const ActorId hitActor = FindActorID(btRigidBody::upcast(sweepCallback.m_hitCollisionObject));
+                if (stopOnContact({btVector3_to_Vec3(sweepCallback.m_hitPointWorld), btVector3_to_Vec3(hitNormal),
+                                   btVector3_to_Vec3(boundsMin), hitActor})) {
+                    break;
+                }
+            }
+
             btVector3 unresolvedDisplacement = remainingDisplacement * (btScalar(1.0f) - travelFraction);
             btVector3 slideNormal = hitNormal;
 
@@ -806,6 +822,7 @@ IGamePhysics3D::RaycastInfo Physics3D::Raycast(const glm::vec3& from, const glm:
 
       btVector3 p = btFrom.lerp(btTo, closestResults.m_closestHitFraction);
       info.hitPosition = btVector3_to_Vec3(p);
+      info.hitNormal = btVector3_to_Vec3(closestResults.m_hitNormalWorld);
 
       if (closestResults.m_collisionObject) {
          const btRigidBody* const body = btRigidBody::upcast(closestResults.m_collisionObject);
@@ -814,6 +831,29 @@ IGamePhysics3D::RaycastInfo Physics3D::Raycast(const glm::vec3& from, const glm:
    }
 
    return info;
+}
+
+IGamePhysics3D::RaycastInfo Physics3D::RaycastActor(ActorId actor, const glm::vec3& from, const glm::vec3& to)
+{
+   const auto* body = FindBulletRigidBody(actor);
+   if (!body) return {};
+   const btTransform start(btQuaternion::getIdentity(), Vec3_to_btVector3(from));
+   const btTransform end(btQuaternion::getIdentity(), Vec3_to_btVector3(to));
+   btCollisionObjectWrapper target(nullptr, body->getCollisionShape(), body, body->getWorldTransform(), -1, -1);
+   btCollisionWorld::ClosestRayResultCallback hit(start.getOrigin(), end.getOrigin());
+   btCollisionWorld::rayTestSingleInternal(start, end, &target, hit);
+   if (!hit.hasHit()) return {};
+   return {true, btVector3_to_Vec3(hit.m_hitPointWorld), g_pApp->m_pGameLogic->GetActor(actor), btVector3_to_Vec3(hit.m_hitNormalWorld)};
+}
+
+float Physics3D::SphereCastFraction(const glm::vec3& from, const glm::vec3& to, float radius, ActorId ignoredActor)
+{
+   const btTransform start(btQuaternion::getIdentity(), Vec3_to_btVector3(from));
+   const btTransform end(btQuaternion::getIdentity(), Vec3_to_btVector3(to));
+   const btSphereShape sphere(radius);
+   KinematicSweepCallback hit(FindBulletRigidBody(ignoredActor), start.getOrigin(), end.getOrigin());
+   m_pDynamicsWorld->convexSweepTest(&sphere, start, end, hit);
+   return hit.m_closestHitFraction;
 }
 
 void Physics3D::RotateY(ActorId const actorId, float const deltaAngleRadians)

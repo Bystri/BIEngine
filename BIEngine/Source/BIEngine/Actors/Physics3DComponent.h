@@ -26,6 +26,7 @@ public:
    void ApplyForce(const glm::vec3& direction);
    void ApplyTorque(const glm::vec3& torque);
    bool Translate(const glm::vec3& displ, const glm::vec3& rotation);
+   const DynamicArray<IGamePhysics3D::Shape>& GetShapes() const { return m_shapes; }
 
    void SetVelocity(const glm::vec3& velocity);
    glm::vec3 GetVelocity() const;

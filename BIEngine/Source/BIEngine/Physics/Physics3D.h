@@ -1,5 +1,6 @@
 ﻿#pragma once
 
+#include <functional>
 #include <memory>
 
 #include <glm/glm.hpp>
@@ -18,7 +19,17 @@ public:
       bool hasHit = false;
       glm::vec3 hitPosition;
       SharedPtr<Actor> hitActor = nullptr;
+      glm::vec3 hitNormal{0.0f};
    };
+
+   struct SweepContact {
+      glm::vec3 position;
+      glm::vec3 normal;
+      glm::vec3 movingBoundsMin;
+      ActorId hitActor;
+   };
+   // Returning true ends the move at this contact. Otherwise the sweep slides.
+   using StopOnContact = std::function<bool(const SweepContact&)>;
 
    enum class BodyType {
       DYNAMIC,   // Учавствуют в полноценной физической симуляции
@@ -53,6 +64,7 @@ public:
    // Служебные функции
    virtual bool Initialize() = 0;
    virtual void SetGravity(const glm::vec3& gravity) = 0;
+   virtual glm::vec3 GetGravity() const = 0;
    virtual void BeforeUpdate(const HashMap<ActorId, SharedPtr<Actor>>& pActorMap) = 0;
    virtual void OnUpdate(float dt) = 0;
    virtual void AfterUpdate(const HashMap<ActorId, SharedPtr<Actor>>& pActorMap) = 0;
@@ -65,9 +77,13 @@ public:
    // Взаимодейтсвие с физическим миром
    virtual void ApplyForce(const glm::vec3& forceVec, ActorId aid) = 0;
    virtual void ApplyTorque(const glm::vec3& torque, ActorId aid) = 0;
-   virtual bool Translate(ActorId aid, const glm::vec3& displacement, const glm::vec3& angles) = 0;
+   virtual bool Translate(ActorId aid, const glm::vec3& displacement, const glm::vec3& angles,
+                          const StopOnContact& stopOnContact = {}) = 0;
 
    virtual RaycastInfo Raycast(const glm::vec3& from, const glm::vec3& to) = 0;
+   virtual RaycastInfo RaycastActor(ActorId actor, const glm::vec3& from, const glm::vec3& to) = 0;
+   // Fraction of travel before a solid obstruction, or 1 for a clear sweep.
+   virtual float SphereCastFraction(const glm::vec3& from, const glm::vec3& to, float radius, ActorId ignoredActor) = 0;
 
    // Явные способы задать актерам пространственные характеристики
    virtual void RotateY(ActorId actorId, float angleRadians) = 0;
