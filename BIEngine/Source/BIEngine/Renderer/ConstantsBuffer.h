@@ -9,6 +9,9 @@ namespace BIEngine {
 class ConstantsBuffer {
 public:
    ConstantsBuffer();
+   ~ConstantsBuffer();
+   ConstantsBuffer(const ConstantsBuffer&) = delete;
+   ConstantsBuffer& operator=(const ConstantsBuffer&) = delete;
 
    void Init(unsigned int bufferSize, unsigned int bindingPoint);
 
@@ -17,6 +20,7 @@ public:
 private:
    unsigned int m_uniformBufferBlock;
    unsigned int m_bufferSize;
+   uint32_t m_bindingPoint = 0;
 };
 
 } // namespace BIEngine

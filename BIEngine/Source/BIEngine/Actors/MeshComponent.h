@@ -7,6 +7,7 @@
 namespace BIEngine {
 
 class Mesh;
+class RenderItemsStorage;
 class Material;
 
 class MeshComponent : public ActorComponent {
@@ -21,6 +22,7 @@ public:
    virtual bool Init(tinyxml2::XMLElement* pData) override;
 
    virtual void OnRenderObject(const GameTimer& gt) override;
+   void Submit(RenderItemsStorage& items);
 
    virtual tinyxml2::XMLElement* GenerateXml(tinyxml2::XMLDocument* pDoc) override;
 

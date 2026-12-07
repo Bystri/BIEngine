@@ -16,6 +16,7 @@ public:
    }
 
    BoneAnimChannel* FindBoneChannel(const String& boneName);
+   const DynamicArray<BoneAnimChannel>& GetBoneChannels() const { return m_boneChannels; }
 
    float GetTicksPerSecond() const { return m_ticksPerSecond; }
 

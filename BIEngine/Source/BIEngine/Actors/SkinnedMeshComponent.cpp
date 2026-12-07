@@ -67,7 +67,18 @@ void SkinnedMeshComponent::Activate()
 
 void SkinnedMeshComponent::OnRenderObject(const GameTimer& gt)
 {
+   Submit(*g_pApp->TryGetHumanView(0)->GetScene()->GetRenderItemsStorage());
+}
+
+void SkinnedMeshComponent::Submit(RenderItemsStorage& items)
+{
+   if (!m_pSkeletonRootActor) {
+      return;
+   }
    SharedPtr<SkeletonComponent> skeletonComp = m_pSkeletonRootActor->GetComponent<SkeletonComponent>(SkeletonComponent::g_CompId).Lock();
+   if (!skeletonComp || !skeletonComp->GetSkeleton()) {
+      return;
+   }
    m_pMesh->OnRender(skeletonComp->GetSkeleton().Get());
 
    RenderItemsStorage::OpaqueRenderItem opaqueRitem;
@@ -79,7 +90,7 @@ void SkinnedMeshComponent::OnRenderObject(const GameTimer& gt)
    SharedPtr<TransformComponent> pTransformComponent = GetOwner()->GetComponent<TransformComponent>(TransformComponent::g_CompId).Lock();
    opaqueRitem.ModelTransform = pTransformComponent->GetWorldTransformMatrix();
 
-   g_pApp->TryGetHumanView(0)->GetScene()->GetRenderItemsStorage()->InsertOpaqueRenderItem(opaqueRitem);
+   items.InsertOpaqueRenderItem(opaqueRitem);
 }
 
 tinyxml2::XMLElement* SkinnedMeshComponent::GenerateXml(tinyxml2::XMLDocument* pDoc)

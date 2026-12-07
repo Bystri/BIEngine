@@ -88,6 +88,10 @@ public:
 
    const String& GetBoneName() const { return m_boneName; }
 
+   const DynamicArray<float>& GetPositionFrameTimes() const { return m_positionFramesTimes; }
+   const DynamicArray<float>& GetRotationFrameTimes() const { return m_rotationFramesTimes; }
+   const DynamicArray<float>& GetScaleFrameTimes() const { return m_scaleFramesTimes; }
+
 private:
    static CatmullRomSpline constructPositionCurve(const DynamicArray<KeyPosition>& positions);
    static CatmullRomSpline4d constructRotationCurve(const DynamicArray<KeyRotation>& rotations);

@@ -17,8 +17,7 @@ public:
    void Update(float dt);
    void PlayAnimation(SharedPtr<Animation> pAnimation);
 
-private:
-   void CalculateActorTransform(const AnimationPose& pose, Actor* pActor);
+   static void CalculateActorTransform(const AnimationPose& pose, Actor* pActor);
 
 private:
    Actor* m_pRoot = nullptr;

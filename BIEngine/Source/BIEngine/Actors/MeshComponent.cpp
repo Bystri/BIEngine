@@ -60,6 +60,11 @@ void MeshComponent::OnRenderObject(const GameTimer& gt)
       return;
    }
 
+   Submit(*pHumanView->GetScene()->GetRenderItemsStorage());
+}
+
+void MeshComponent::Submit(RenderItemsStorage& items)
+{
    RenderItemsStorage::OpaqueRenderItem opaqueRitem;
    opaqueRitem.actorId = GetOwner()->GetId();
    opaqueRitem.VAO = m_pMesh->GetVao();
@@ -70,7 +75,7 @@ void MeshComponent::OnRenderObject(const GameTimer& gt)
    SharedPtr<TransformComponent> pTransformComponent = GetOwner()->GetComponent<TransformComponent>(TransformComponent::g_CompId).Lock();
    opaqueRitem.ModelTransform = pTransformComponent->GetWorldTransformMatrix();
 
-   pHumanView->GetScene()->GetRenderItemsStorage()->InsertOpaqueRenderItem(opaqueRitem);
+   items.InsertOpaqueRenderItem(opaqueRitem);
 }
 
 tinyxml2::XMLElement* MeshComponent::GenerateXml(tinyxml2::XMLDocument* pDoc)

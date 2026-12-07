@@ -7,17 +7,17 @@ namespace BIEngine {
 LightGraphicsTechnique::~LightGraphicsTechnique()
 {
    if (m_lightsBufferData.pDirLights) {
-      delete m_lightsBufferData.pDirLights;
+      delete[] m_lightsBufferData.pDirLights;
       m_lightsBufferData.pDirLights = nullptr;
    }
 
    if (m_lightsBufferData.pPointLights) {
-      delete m_lightsBufferData.pPointLights;
+      delete[] m_lightsBufferData.pPointLights;
       m_lightsBufferData.pPointLights = nullptr;
    }
 
    if (m_lightsBufferData.pSpotLights) {
-      delete m_lightsBufferData.pSpotLights;
+      delete[] m_lightsBufferData.pSpotLights;
       m_lightsBufferData.pSpotLights = nullptr;
    }
 }

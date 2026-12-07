@@ -11,9 +11,17 @@ ConstantsBuffer::ConstantsBuffer()
 {
 }
 
+ConstantsBuffer::~ConstantsBuffer()
+{
+   if (m_uniformBufferBlock) {
+      glDeleteBuffers(1, &m_uniformBufferBlock);
+   }
+}
+
 void ConstantsBuffer::Init(unsigned int bufferSize, unsigned int bindingPoint)
 {
    m_bufferSize = bufferSize;
+   m_bindingPoint = bindingPoint;
 
    glGenBuffers(1, &m_uniformBufferBlock);
    glBindBuffer(GL_UNIFORM_BUFFER, m_uniformBufferBlock);
@@ -30,7 +38,7 @@ void ConstantsBuffer::SetBufferData(const void* ptrData, unsigned int offset, un
       return;
    }
 
-   glBindBuffer(GL_UNIFORM_BUFFER, m_uniformBufferBlock);
+   glBindBufferBase(GL_UNIFORM_BUFFER, m_bindingPoint, m_uniformBufferBlock);
    glBufferSubData(GL_UNIFORM_BUFFER, offset, dataSize, ptrData);
    glBindBuffer(GL_UNIFORM_BUFFER, 0);
 }

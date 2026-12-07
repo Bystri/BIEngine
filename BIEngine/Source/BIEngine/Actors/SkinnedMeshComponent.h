@@ -10,6 +10,7 @@
 namespace BIEngine {
 
 class SkinnedMesh;
+class RenderItemsStorage;
 class Material;
 
 class SkinnedMeshComponent : public ActorComponent {
@@ -26,6 +27,7 @@ public:
    virtual void Activate() override;
 
    virtual void OnRenderObject(const GameTimer& gt) override;
+   void Submit(RenderItemsStorage& items);
 
    virtual tinyxml2::XMLElement* GenerateXml(tinyxml2::XMLDocument* pDoc) override;
 
