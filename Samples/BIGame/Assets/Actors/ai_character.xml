@@ -1,6 +1,6 @@
 <Actor name="AiCharacter1">
             <Components>
-			  <AnimationComponent>
+			  <AnimationComponent graph="AnimationGraphs/ai_locomotion.biangraph">
 					<Animation name="idle" path="Animations/dungeon_character/skeleton_minion/Idle.bi3dam"/>
 					<Animation name="run" path="Animations/dungeon_character/skeleton_minion/Running_A.bi3dam"/>
 			  </AnimationComponent>
@@ -23,11 +23,7 @@
 					<StringData/>
 					<NumberData/>
 			  </ScriptComponent>
-			  <ScriptComponent>
-					<ScriptObject modulePath="AnimationControllerComponent" className="AnimationControllerComponent"/>
-					<StringData/>
-					<NumberData/>
-				</ScriptComponent>
+			  <AnimationControllerComponent/>
               <NavAgentComponent>
                 <Common maxSpeed="3.5"/>
               </NavAgentComponent>

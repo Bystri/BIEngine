@@ -1,6 +1,6 @@
 <Actor name="AiCharacterClient">
 	<Components>
-	  <AnimationComponent>
+	  <AnimationComponent graph="AnimationGraphs/skeleton_locomotion.biangraph">
 			<Animation name="idle" path="Animations/dungeon_character/skeleton_minion/Idle.bi3dam"/>
 			<Animation name="run" path="Animations/dungeon_character/skeleton_minion/Running_A.bi3dam"/>
 			<Animation name="strafe_left" path="Animations/dungeon_character/skeleton_minion/Running_Strafe_Left.bi3dam"/>
@@ -14,8 +14,8 @@
 	  </CombatStateComponent>
 	  <HealthStateComponent>
 	  </HealthStateComponent>
-	  <AnimationControllerComponent>
-	  </AnimationControllerComponent>
+	  <AnimationControllerComponent/>
+	  <CombatAnimationComponent/>
 	  <NetworkReplicatedComponent>
 	  </NetworkReplicatedComponent>
 	  <ScriptComponent>

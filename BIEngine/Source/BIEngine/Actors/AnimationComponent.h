@@ -4,6 +4,7 @@
 #include "../StdLib/SharedPtr.h"
 #include "../StdLib/UniquePtr.h"
 #include "../Graphics/Animator.h"
+#include "../Graphics/AnimationGraph.h"
 #include "../ProcessManager/Process.h"
 
 namespace BIEngine {
@@ -27,11 +28,15 @@ public:
 
    void PlayAnimation(const String& animName);
    void Stop();
+   bool HasGraph() const { return static_cast<bool>(m_graphInstance); }
+   bool SetGraphFloat(const String& name, float value);
 
 private:
    HashMap<String, SharedPtr<Animation>> m_animations;
    HashMap<String, String> m_animationPaths;
    SharedPtr<Animator> m_pAnimator;
+   String m_graphPath;
+   SharedPtr<AnimationGraphInstance> m_graphInstance;
 };
 
 static UniquePtr<ActorComponent> CreateAnimatorComponent()

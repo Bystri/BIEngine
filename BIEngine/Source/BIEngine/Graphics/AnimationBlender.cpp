@@ -26,6 +26,11 @@ void AnimationBlender::BlendPoses(Actor* pActor, const AnimationPose& posA, cons
       result.SetBonePosition(pActor->GetName(), blendedTranslation);
       result.SetBoneScale(pActor->GetName(), blendedScale);
       result.SetBoneOrientation(pActor->GetName(), blendedRotation);
+   } else if (boneATransformInfo || boneBTransformInfo) {
+      const auto* bone = boneATransformInfo ? boneATransformInfo : boneBTransformInfo;
+      result.SetBonePosition(pActor->GetName(), bone->GetPos());
+      result.SetBoneScale(pActor->GetName(), bone->GetScale());
+      result.SetBoneOrientation(pActor->GetName(), bone->GetOrientation());
    }
 
    for (const auto& child : pActor->GetChildren()) {

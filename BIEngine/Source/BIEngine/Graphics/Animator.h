@@ -16,6 +16,7 @@ public:
 
    void Update(float dt);
    void PlayAnimation(SharedPtr<Animation> pAnimation);
+   void PlayAnimation(SharedPtr<Animation> pAnimation, float blendSeconds);
 
    static void CalculateActorTransform(const AnimationPose& pose, Actor* pActor);
 
@@ -25,7 +26,10 @@ private:
    SharedPtr<AnimationSampler> m_pMainSampler = nullptr;
    SharedPtr<AnimationSampler> m_pSecondarySampler = nullptr;
 
-   float m_blendWeight = 0.0f;
+   SharedPtr<AnimationPose> m_interruptedPose;
+   SharedPtr<AnimationPose> m_blendedPose;
+   float m_blendTime = 0.0f;
+   float m_blendDuration = 0.0f;
 };
 
 } // namespace BIEngine

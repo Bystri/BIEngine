@@ -1,6 +1,6 @@
 <Actor name="PlayerCharacter">
 	<Components>
-		<AnimationComponent>
+		<AnimationComponent graph="AnimationGraphs/character_locomotion.biangraph">
 			<Animation name="idle" path="Animations/dungeon_character/Idle.bi3dam"/>
 			<Animation name="run" path="Animations/dungeon_character/Running_A.bi3dam"/>
 			<Animation name="strafe_left" path="Animations/dungeon_character/Running_Strafe_Left.bi3dam"/>
@@ -18,8 +18,8 @@
 		</CombatStateComponent>
 		<HealthStateComponent>
 		</HealthStateComponent>
-		<AnimationControllerComponent>
-		</AnimationControllerComponent>
+		<AnimationControllerComponent/>
+		<CombatAnimationComponent/>
 		<NetworkReplicatedComponent>
 	    </NetworkReplicatedComponent>
 		<ScriptComponent>

@@ -154,6 +154,7 @@ target_sources(BIEngine PRIVATE
     Graphics/Animation.cpp
     Graphics/AnimationBlender.cpp
     Graphics/AnimationLoader.cpp
+    Graphics/AnimationGraph.cpp
     Graphics/AnimationPose.cpp
     Graphics/AnimationSampler.cpp
     Graphics/Animator.cpp

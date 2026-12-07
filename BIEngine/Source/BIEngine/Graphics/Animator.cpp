@@ -14,40 +14,59 @@ Animator::Animator(Actor* pRoot)
 
 void Animator::Update(float dt)
 {
-   if (m_pMainSampler && m_pSecondarySampler == nullptr) {
-      AnimationPose mainPose;
-      m_pMainSampler->CalculatePoseForActor(m_pRoot, mainPose, dt);
+   if (!m_pMainSampler) {
+      return;
+   }
+   AnimationPose mainPose;
+   m_pMainSampler->CalculatePoseForActor(m_pRoot, mainPose, dt);
+   if (!m_blendedPose) {
       CalculateActorTransform(mainPose, m_pRoot);
+      return;
    }
-
-   if (m_pMainSampler && m_pSecondarySampler) {
-      AnimationPose mainPose;
-      AnimationPose secondaryPose;
-
-      m_pMainSampler->CalculatePoseForActor(m_pRoot, mainPose, dt);
+   m_blendTime += dt;
+   if (m_blendTime >= m_blendDuration) {
+      m_pSecondarySampler.Reset();
+      m_interruptedPose.Reset();
+      m_blendedPose.Reset();
+      CalculateActorTransform(mainPose, m_pRoot);
+      return;
+   }
+   AnimationPose secondaryPose;
+   if (m_pSecondarySampler) {
       m_pSecondarySampler->CalculatePoseForActor(m_pRoot, secondaryPose, dt);
-
-      AnimationBlender blender;
-      AnimationPose result;
-      blender.BlendPoses(m_pRoot, mainPose, secondaryPose, m_blendWeight, result);
-      CalculateActorTransform(result, m_pRoot);
-
-      m_blendWeight += 2.0f * dt;
-      if (m_blendWeight >= 1.0f) {
-         m_pSecondarySampler = nullptr;
-      }
    }
+   AnimationBlender blender;
+   m_blendedPose->Clear();
+   blender.BlendPoses(m_pRoot, mainPose, m_interruptedPose ? *m_interruptedPose : secondaryPose,
+      m_blendTime / m_blendDuration, *m_blendedPose);
+   CalculateActorTransform(*m_blendedPose, m_pRoot);
 }
 
 void Animator::PlayAnimation(SharedPtr<Animation> pAnimation)
 {
-   if (m_pMainSampler == nullptr) {
-      m_pMainSampler = MakeShared<AnimationSampler>(pAnimation);
+   constexpr float DefaultBlendSeconds = 0.5f;
+   PlayAnimation(pAnimation, DefaultBlendSeconds);
+}
+
+void Animator::PlayAnimation(SharedPtr<Animation> pAnimation, float blendSeconds)
+{
+   if (pAnimation && m_pMainSampler && blendSeconds > 0.0f) {
+      // When interrupted, start from the pose actually displayed on the previous update.
+      if (m_blendedPose && m_blendTime > 0.0f) {
+         m_interruptedPose = m_blendedPose;
+         m_pSecondarySampler = nullptr;
+      } else if (!m_blendedPose) {
+         m_pSecondarySampler = m_pMainSampler;
+      }
+      m_blendedPose = MakeShared<AnimationPose>();
    } else {
-      m_pSecondarySampler = m_pMainSampler;
-      m_pMainSampler = MakeShared<AnimationSampler>(pAnimation);
-      m_blendWeight = 0.0f;
+      m_pSecondarySampler = nullptr;
+      m_interruptedPose = nullptr;
+      m_blendedPose = nullptr;
    }
+   m_blendTime = 0.0f;
+   m_blendDuration = blendSeconds;
+   m_pMainSampler = pAnimation ? MakeShared<AnimationSampler>(pAnimation) : nullptr;
 }
 
 void Animator::CalculateActorTransform(const AnimationPose& pose, Actor* pActor)

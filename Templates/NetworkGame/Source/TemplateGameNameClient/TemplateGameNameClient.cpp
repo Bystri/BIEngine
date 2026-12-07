@@ -22,6 +22,7 @@
 #include "../TemplateGameName/PlayerCommandBinderComponent.h"
 #include "../TemplateGameName/CharacterMovementComponent.h"
 #include "AnimationControllerComponent.h"
+#include "CombatAnimationComponent.h"
 
 int main(int argc, char* argv[])
 {
@@ -93,6 +94,7 @@ bool TemplateGameNameClientLogic::Init()
    m_pActorFactory->AddComponentCreator(LocomotionInfoComponent::g_CompId, CreateLocomotionInfoComponent);
    m_pActorFactory->AddComponentCreator(CombatStateComponent::g_CompId, CreateCombatStateComponent);
    m_pActorFactory->AddComponentCreator(AnimationControllerComponent::g_CompId, CreateAnimationControllerComponent);
+   m_pActorFactory->AddComponentCreator(CombatAnimationComponent::g_CompId, CreateCombatAnimationComponent);
    m_pActorFactory->AddComponentCreator(HealthStateComponent::g_CompId, CreateHealthComponentComponent);
    m_pActorFactory->AddComponentCreator(PlayerCommandBinderComponent::g_CompId, CreatePlayerCommandBinderComponent);
    m_pActorFactory->AddComponentCreator(CharacterMovementComponent::g_CompId, CreateCharacterMovementComponent);

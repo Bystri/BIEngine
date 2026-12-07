@@ -1,0 +1,11 @@
+<AnimationGraph initial="1">
+    <Float name="Speed" default="0"/>
+    <State id="1" name="Idle" clip="idle"/>
+    <State id="2" name="Run" clip="run"/>
+    <Transition id="1" from="1" to="2" blendSeconds="0.12">
+        <Condition parameter="Speed" op="gt" value="0.001"/>
+    </Transition>
+    <Transition id="2" from="2" to="1" blendSeconds="0.12">
+        <Condition parameter="Speed" op="le" value="0.001"/>
+    </Transition>
+</AnimationGraph>

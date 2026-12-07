@@ -1,0 +1,46 @@
+<AnimationGraph initial="1">
+    <Float name="Speed" default="0"/>
+    <Float name="MoveAngle" default="0"/>
+    <Float name="Attacking" default="0"/>
+    <State id="1" name="Idle" clip="idle"/>
+    <State id="2" name="Run" clip="run"/>
+    <State id="3" name="Backwards" clip="walking_backwards"/>
+    <State id="4" name="StrafeRight" clip="strafe_right"/>
+    <State id="5" name="StrafeLeft" clip="strafe_left"/>
+    <State id="6" name="Attack" clip="2H_Melee_Attack_Chop"/>
+    <Transition id="1" from="*" to="6" blendSeconds="0.12">
+        <Condition parameter="Attacking" op="gt" value="0"/>
+    </Transition>
+    <Transition id="2" from="*" to="1" blendSeconds="0.12">
+        <Condition parameter="Attacking" op="le" value="0"/>
+        <Condition parameter="Speed" op="le" value="0.001"/>
+    </Transition>
+    <Transition id="3" from="*" to="2" blendSeconds="0.12">
+        <Condition parameter="Attacking" op="le" value="0"/>
+        <Condition parameter="Speed" op="gt" value="0.001"/>
+        <Condition parameter="MoveAngle" op="gt" value="-45"/>
+        <Condition parameter="MoveAngle" op="le" value="45"/>
+    </Transition>
+    <Transition id="4" from="*" to="4" blendSeconds="0.12">
+        <Condition parameter="Attacking" op="le" value="0"/>
+        <Condition parameter="Speed" op="gt" value="0.001"/>
+        <Condition parameter="MoveAngle" op="gt" value="45"/>
+        <Condition parameter="MoveAngle" op="le" value="135"/>
+    </Transition>
+    <Transition id="5" from="*" to="5" blendSeconds="0.12">
+        <Condition parameter="Attacking" op="le" value="0"/>
+        <Condition parameter="Speed" op="gt" value="0.001"/>
+        <Condition parameter="MoveAngle" op="gt" value="-135"/>
+        <Condition parameter="MoveAngle" op="le" value="-45"/>
+    </Transition>
+    <Transition id="6" from="*" to="3" blendSeconds="0.12">
+        <Condition parameter="Attacking" op="le" value="0"/>
+        <Condition parameter="Speed" op="gt" value="0.001"/>
+        <Condition parameter="MoveAngle" op="gt" value="135"/>
+    </Transition>
+    <Transition id="7" from="*" to="3" blendSeconds="0.12">
+        <Condition parameter="Attacking" op="le" value="0"/>
+        <Condition parameter="Speed" op="gt" value="0.001"/>
+        <Condition parameter="MoveAngle" op="le" value="-135"/>
+    </Transition>
+</AnimationGraph>
