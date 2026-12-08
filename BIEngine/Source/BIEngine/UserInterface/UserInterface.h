@@ -60,6 +60,7 @@ public:
    UserInterface& operator=(const UserInterface& rhs) = delete;
 
    bool Init(unsigned int width, unsigned int height);
+   void Resize(int width, int height);
    void Shutdown();
 
    int CreateStatic(float x, float y, float scale, const String& text);

@@ -17,6 +17,7 @@ public:
    }
 
    void SetRenderTarget(SharedPtr<Framebuffer> pRenderTarget) { m_pRenderTarget = pRenderTarget; }
+   bool Resize(int width, int height);
 
 protected:
    virtual bool InitInternal();

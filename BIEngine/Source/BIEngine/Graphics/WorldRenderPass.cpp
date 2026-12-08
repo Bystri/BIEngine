@@ -10,21 +10,7 @@ bool WorldRenderPass::InitInternal()
 {
    GraphicsRenderPass::InitInternal();
 
-   m_intermediateFramebuffer = MakeShared<Framebuffer>();
-   m_colorIntermediateBuffer = Texture2D::Create(m_screenWidth, m_screenHeight, Texture::SizedFormat::RGB_16_F, Texture::Format::RGB, nullptr);
-   m_depthStencilIntermediateRenderuffer = Renderbuffer::Create(m_screenWidth, m_screenHeight, Renderbuffer::Format::DEPTH24_STENCIL8);
-   FramebufferAttach(m_intermediateFramebuffer, FramebufferAttachementType::COLOR, m_colorIntermediateBuffer);
-   FramebufferAttach(m_intermediateFramebuffer, FramebufferAttachementType::DEPTH_STENCIL, m_depthStencilIntermediateRenderuffer);
-   if (!m_intermediateFramebuffer->Check()) {
-      return false;
-   }
-
-   m_multisamplingFramebuffer = MakeShared<Framebuffer>();
-   m_colorMultisampleBuffer = Texture2DMultisample::Create(m_screenWidth, m_screenHeight, Texture::SizedFormat::RGB_16_F, m_msaaSamples);
-   m_depthStencilMultisampleRenderuffer = Renderbuffer::Create(m_screenWidth, m_screenHeight, Renderbuffer::Format::DEPTH24_STENCIL8, m_msaaSamples);
-   FramebufferAttach(m_multisamplingFramebuffer, FramebufferAttachementType::COLOR, m_colorMultisampleBuffer);
-   FramebufferAttach(m_multisamplingFramebuffer, FramebufferAttachementType::DEPTH_STENCIL, m_depthStencilMultisampleRenderuffer);
-   if (!m_multisamplingFramebuffer->Check()) {
+   if (!Resize(m_screenWidth, m_screenHeight)) {
       return false;
    }
 
@@ -34,6 +20,38 @@ bool WorldRenderPass::InitInternal()
 
    DebugDraw::Init();
 
+   return true;
+}
+
+bool WorldRenderPass::Resize(int width, int height)
+{
+   if (width <= 0 || height <= 0) {
+      return false;
+   }
+   auto intermediate = MakeShared<Framebuffer>();
+   auto color = Texture2D::Create(width, height, Texture::SizedFormat::RGB_16_F, Texture::Format::RGB, nullptr);
+   auto depth = Renderbuffer::Create(width, height, Renderbuffer::Format::DEPTH24_STENCIL8);
+   FramebufferAttach(intermediate, FramebufferAttachementType::COLOR, color);
+   FramebufferAttach(intermediate, FramebufferAttachementType::DEPTH_STENCIL, depth);
+   if (!intermediate->Check()) {
+      return false;
+   }
+   auto multisample = MakeShared<Framebuffer>();
+   auto msColor = Texture2DMultisample::Create(width, height, Texture::SizedFormat::RGB_16_F, m_msaaSamples);
+   auto msDepth = Renderbuffer::Create(width, height, Renderbuffer::Format::DEPTH24_STENCIL8, m_msaaSamples);
+   FramebufferAttach(multisample, FramebufferAttachementType::COLOR, msColor);
+   FramebufferAttach(multisample, FramebufferAttachementType::DEPTH_STENCIL, msDepth);
+   if (!multisample->Check()) {
+      return false;
+   }
+   m_intermediateFramebuffer = intermediate;
+   m_colorIntermediateBuffer = color;
+   m_depthStencilIntermediateRenderuffer = depth;
+   m_multisamplingFramebuffer = multisample;
+   m_colorMultisampleBuffer = msColor;
+   m_depthStencilMultisampleRenderuffer = msDepth;
+   m_screenWidth = width;
+   m_screenHeight = height;
    return true;
 }
 

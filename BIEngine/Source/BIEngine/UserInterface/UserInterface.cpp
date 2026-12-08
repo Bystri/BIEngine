@@ -26,6 +26,7 @@ struct Character {
 class TextRenderer {
 public:
    TextRenderer(unsigned int width, unsigned int height);
+   void Resize(int width, int height);
 
    // Создает набор текстур символов для заданного шрифта
    void Load(String font, unsigned int fontSize);
@@ -48,7 +49,7 @@ TextRenderer::TextRenderer(unsigned int width, unsigned int height)
 
    m_textShader.Compile(vertTextShaderData->GetShaderIndex(), fragTextShaderxData->GetShaderIndex());
 
-   m_textShader.SetMatrix4("projection", glm::ortho(0.0f, static_cast<float>(width), static_cast<float>(height), 0.0f), true);
+   Resize(width, height);
    m_textShader.SetInteger("text", 0);
 
    // Создаем буферы для текстур
@@ -61,6 +62,11 @@ TextRenderer::TextRenderer(unsigned int width, unsigned int height)
    glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 4 * sizeof(float), 0);
    glBindBuffer(GL_ARRAY_BUFFER, 0);
    glBindVertexArray(0);
+}
+
+void TextRenderer::Resize(int width, int height)
+{
+   m_textShader.SetMatrix4("projection", glm::ortho(0.0f, static_cast<float>(width), static_cast<float>(height), 0.0f), true);
 }
 
 void TextRenderer::Load(String font, unsigned int fontSize)
@@ -196,6 +202,11 @@ bool UserInterface::Init(unsigned int width, unsigned int height)
    g_TextRenderer->Load("fonts/arial.TTF", 24);
 
    return true;
+}
+
+void UserInterface::Resize(int width, int height)
+{
+   g_TextRenderer->Resize(width, height);
 }
 
 void UserInterface::Shutdown()
