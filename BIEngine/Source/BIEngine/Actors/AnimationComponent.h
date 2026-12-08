@@ -29,6 +29,9 @@ public:
    void PlayAnimation(const String& animName);
    void Stop();
    bool HasGraph() const { return static_cast<bool>(m_graphInstance); }
+   const AnimationGraphInstance* GetActiveGraph() const { return m_pAnimator ? m_graphInstance.Get() : nullptr; }
+   const String& GetGraphPath() const { return m_graphPath; }
+   const Animator* GetAnimator() const { return m_pAnimator.Get(); }
    bool SetGraphFloat(const String& name, float value);
 
 private:

@@ -30,6 +30,8 @@ private:
    DynamicArray<State> m_states;
    DynamicArray<Transition> m_transitions;
    int32_t m_initialState = 0;
+   tinyxml2::XMLDocument m_debugDefinition;
+   uint64_t m_version = 0;
 };
 
 class AnimationGraphLoader : public IResourceLoader {
@@ -48,6 +50,9 @@ public:
    void Reset(Animator& animator);
    bool SetFloat(const String& name, float value);
    void Update(float dt, Animator& animator);
+   const tinyxml2::XMLElement& GetDebugDefinition() const { return *m_graph->m_debugDefinition.RootElement(); }
+   uint64_t GetVersion() const { return m_graph->m_version; }
+   void WriteDebugSnapshot(tinyxml2::XMLElement& snapshot, const Animator& animator) const;
    uint32_t GetStateId() const { return m_graph->m_states[m_state].id; }
 
 private:
@@ -57,6 +62,9 @@ private:
    SharedPtr<const AnimationGraph> m_graph;
    DynamicArray<SharedPtr<Animation>> m_clips;
    DynamicArray<float> m_values;
+   const AnimationGraph::Transition* m_lastTransition = nullptr;
+   uint32_t m_previousStateId = 0;
+   DynamicArray<float> m_triggerValues;
    int32_t m_state = 0;
    float m_time = 0.0f;
 };

@@ -12,6 +12,16 @@ Animator::Animator(Actor* pRoot)
 {
 }
 
+float Animator::GetMainTime() const
+{
+   return m_pMainSampler ? m_pMainSampler->GetTimeSeconds() : 0.0f;
+}
+
+float Animator::GetSourceTime() const
+{
+   return m_pSecondarySampler ? m_pSecondarySampler->GetTimeSeconds() : -1.0f;
+}
+
 void Animator::Update(float dt)
 {
    if (!m_pMainSampler) {

@@ -18,6 +18,13 @@ public:
    void PlayAnimation(SharedPtr<Animation> pAnimation);
    void PlayAnimation(SharedPtr<Animation> pAnimation, float blendSeconds);
 
+   // A negative source time denotes a frozen composite pose or no source sampler.
+   float GetMainTime() const;
+   float GetSourceTime() const;
+   bool IsBlending() const { return static_cast<bool>(m_blendedPose); }
+   bool HasFrozenSource() const { return static_cast<bool>(m_interruptedPose); }
+   float GetMainWeight() const { return IsBlending() ? m_blendTime / m_blendDuration : 1.0f; }
+
    static void CalculateActorTransform(const AnimationPose& pose, Actor* pActor);
 
 private:

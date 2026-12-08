@@ -16,6 +16,8 @@ public:
 
    void CalculatePoseForActor(Actor* pRoot, AnimationPose& pose, float dt);
 
+   float GetTimeSeconds() const { return m_currentTimeSeconds; }
+
    // Replaces pose at a clip-local time, clamped to include both endpoints.
    // Sampling does not change the playback clock, even for looping clips.
    void SamplePoseAtTime(const Actor* pRoot, AnimationPose& pose, float timeSeconds) const;

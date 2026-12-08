@@ -97,6 +97,16 @@ SharedPtr<AnimationGraph> AnimationGraph::Parse(const tinyxml2::XMLElement* root
       }
       graph->m_transitions.PushBack(std::move(edge));
    }
+   tinyxml2::XMLPrinter printer(nullptr, true);
+   root->Accept(&printer);
+   graph->m_debugDefinition.InsertEndChild(root->DeepClone(&graph->m_debugDefinition));
+   constexpr uint64_t FnvOffset = 14695981039346656037ull;
+   constexpr uint64_t FnvPrime = 1099511628211ull;
+   uint64_t version = FnvOffset;
+   for (const char* byte = printer.CStr(); *byte; ++byte) {
+      version = (version ^ static_cast<uint8_t>(*byte)) * FnvPrime;
+   }
+   graph->m_version = version;
    return graph;
 }
 
@@ -139,6 +149,7 @@ SharedPtr<AnimationGraphInstance> AnimationGraphInstance::Bind(SharedPtr<const A
 
 void AnimationGraphInstance::Reset(Animator& animator)
 {
+   m_lastTransition = nullptr;
    m_state = m_graph->m_initialState;
    m_time = 0.0f;
    for (int32_t i = 0; i < m_values.Size(); ++i) {
@@ -182,9 +193,46 @@ const AnimationGraph::Transition* AnimationGraphInstance::FindTransition(bool fi
 
 void AnimationGraphInstance::Enter(const AnimationGraph::Transition& edge, Animator& animator)
 {
+   m_previousStateId = GetStateId();
+   m_lastTransition = &edge;
+   m_triggerValues.Clear();
+   for (const auto& condition : edge.conditions) {
+      m_triggerValues.PushBack(m_values[condition.parameter]);
+   }
    m_state = edge.to;
    m_time = 0.0f;
    animator.PlayAnimation(m_clips[m_state], edge.blendSeconds);
+}
+
+void AnimationGraphInstance::WriteDebugSnapshot(tinyxml2::XMLElement& snapshot, const Animator& animator) const
+{
+   snapshot.SetAttribute("version", GetVersion());
+   snapshot.SetAttribute("state", GetStateId());
+   snapshot.SetAttribute("time", animator.GetMainTime());
+   snapshot.SetAttribute("weight", animator.GetMainWeight());
+   for (int32_t i = 0; i < m_values.Size(); ++i) {
+      auto* value = snapshot.InsertNewChildElement("Parameter");
+      value->SetAttribute("name", m_graph->m_parameters[i].name.CStr());
+      value->SetAttribute("value", m_values[i]);
+   }
+   if (m_lastTransition) {
+      auto* last = snapshot.InsertNewChildElement("LastTransition");
+      last->SetAttribute("id", m_lastTransition->id);
+      last->SetAttribute("from", m_previousStateId);
+      last->SetAttribute("to", GetStateId());
+      last->SetAttribute("atEnd", m_lastTransition->atEnd);
+      last->SetAttribute("blending", animator.IsBlending());
+      last->SetAttribute("frozen", animator.HasFrozenSource());
+      last->SetAttribute("sourceTime", animator.GetSourceTime());
+      for (int32_t i = 0; i < m_lastTransition->conditions.Size(); ++i) {
+         const auto& c = m_lastTransition->conditions[i];
+         auto* trigger = last->InsertNewChildElement("Trigger");
+         trigger->SetAttribute("name", m_graph->m_parameters[c.parameter].name.CStr());
+         trigger->SetAttribute("actual", m_triggerValues[i]);
+         trigger->SetAttribute("op", c.comparison == AnimationGraph::Comparison::Greater ? ">" : "<=");
+         trigger->SetAttribute("threshold", c.value);
+      }
+   }
 }
 
 void AnimationGraphInstance::Update(float dt, Animator& animator)

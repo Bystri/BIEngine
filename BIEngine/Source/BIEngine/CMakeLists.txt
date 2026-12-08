@@ -119,6 +119,8 @@ target_sources(BIEngine PRIVATE
 )
 
 target_sources(BIEngine PRIVATE
+    Debug/AnimationGraphCanvas.cpp
+    Debug/AnimationGraphDebug.cpp
     Actors/Actor.cpp
     Actors/ActorFactory.cpp
     Actors/AnimationComponent.cpp
