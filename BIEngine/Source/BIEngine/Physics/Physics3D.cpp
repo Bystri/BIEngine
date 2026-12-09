@@ -202,10 +202,12 @@ static void ApplyPhysicsBodyToActor(BIEngine::Actor& actor, const ActorMotionSta
 
 class KinematicSweepCallback final : public btCollisionWorld::ClosestConvexResultCallback {
 public:
-    KinematicSweepCallback(const btCollisionObject* pMovingObject, const btVector3& from, const btVector3& to)
+    KinematicSweepCallback(const btCollisionObject* pMovingObject, const btVector3& from, const btVector3& to,
+                           const btVector3& displacement)
         : btCollisionWorld::ClosestConvexResultCallback(from, to),
         m_pMovingObject(pMovingObject),
-        m_sweepDirection(to - from)
+        m_sweepDirection(displacement),
+        m_floorTolerance(displacement.length() * FloorGrazingSine)
     {
     }
 
@@ -227,7 +229,9 @@ public:
 
         // Ignore contacts which do not oppose the requested movement. This prevents
         // the floor under a capsule from blocking a horizontal sweep.
-        if (hitNormal.dot(m_sweepDirection) >= -SIMD_EPSILON) {
+        const btScalar tolerance = hitNormal.y() >= WalkableNormalY
+            ? btMax(btScalar(SIMD_EPSILON), m_floorTolerance) : btScalar(SIMD_EPSILON);
+        if (hitNormal.dot(m_sweepDirection) >= -tolerance) {
             return btScalar(1.0f);
         }
 
@@ -235,8 +239,11 @@ public:
     }
 
 private:
+    static constexpr btScalar WalkableNormalY = 0.70710678f; // 45 degrees from up.
+    static constexpr btScalar FloorGrazingSine = 0.0174524f; // Within one degree of the contact plane.
     const btCollisionObject* m_pMovingObject;
     btVector3 m_sweepDirection;
+    btScalar m_floorTolerance;
 };
 
 class KinematicPenetrationCallback final : public btCollisionWorld::ContactResultCallback {
@@ -746,7 +753,7 @@ bool Physics3D::Translate(ActorId aid, const glm::vec3& displacement, const glm:
             btTransform targetTransform = resolvedTransform;
             targetTransform.getOrigin() += remainingDisplacement;
 
-            KinematicSweepCallback sweepCallback(body, resolvedTransform.getOrigin(), targetTransform.getOrigin());
+            KinematicSweepCallback sweepCallback(body, resolvedTransform.getOrigin(), targetTransform.getOrigin(), remainingDisplacement);
             configureCallback(sweepCallback);
             if (compound) {
                 for (int child = 0; child < compound->getNumChildShapes(); ++child) {
@@ -851,7 +858,8 @@ float Physics3D::SphereCastFraction(const glm::vec3& from, const glm::vec3& to, 
    const btTransform start(btQuaternion::getIdentity(), Vec3_to_btVector3(from));
    const btTransform end(btQuaternion::getIdentity(), Vec3_to_btVector3(to));
    const btSphereShape sphere(radius);
-   KinematicSweepCallback hit(FindBulletRigidBody(ignoredActor), start.getOrigin(), end.getOrigin());
+   KinematicSweepCallback hit(FindBulletRigidBody(ignoredActor), start.getOrigin(), end.getOrigin(),
+                              end.getOrigin() - start.getOrigin());
    m_pDynamicsWorld->convexSweepTest(&sphere, start, end, hit);
    return hit.m_closestHitFraction;
 }
