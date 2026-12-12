@@ -7,6 +7,7 @@
 #include "../ResourceCache/XmlLoader.h"
 
 #include "TransformComponent.h"
+#include "TrajectoryMovementComponent.h"
 #include "LightComponent.h"
 #include "RenderComponent.h"
 #include "AnimationComponent.h"
@@ -68,6 +69,7 @@ ActorFactory::ActorFactory()
 
    // Сюда должны добавлять все функции-конструкторы компонентов актера
    m_actorComponentCreators[TransformComponent::g_CompId] = CreateTransformComponent;
+   m_actorComponentCreators[TrajectoryMovementComponent::g_CompId] = CreateTrajectoryMovementComponent;
    m_actorComponentCreators[DirectionalLightComponent::g_CompId] = CreateDirectionalLightComponent;
    m_actorComponentCreators[PointLightComponent::g_CompId] = CreatePointLightComponent;
    m_actorComponentCreators[SpotLightComponent::g_CompId] = CreateSpotLightComponent;

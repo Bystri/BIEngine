@@ -138,6 +138,10 @@ target_sources(BIEngine PRIVATE
     Actors/SkeletonComponent.cpp
     Actors/SkinnedMeshComponent.cpp
     Actors/TransformComponent.cpp
+    Actors/TrajectoryMovementComponent.cpp
+    Movement/Trajectory.cpp
+    Movement/TrajectoryLoader.cpp
+    Movement/TrajectoryPlayer.cpp
     Audio/Audio.cpp
     Audio/AudioBuffer.cpp
     Audio/AudioGroupManager.cpp

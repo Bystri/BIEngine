@@ -12,6 +12,7 @@
 #include "../Renderer/SkinnedMeshLoader.h"
 #include "../Graphics/ModelLoader.h"
 #include "../Graphics/AnimationLoader.h"
+#include "../Movement/TrajectoryLoader.h"
 #include "../Graphics/AnimationGraph.h"
 #include "../Graphics/MaterialLoader.h"
 #include "../Audio/SoundLoader.h"
@@ -78,6 +79,7 @@ bool GameApp::Init()
    ResCache::Get()->RegisterLoader(MakeShared<SkinnedMeshResourceLoader>());
    ResCache::Get()->RegisterLoader(MakeShared<MeshResourceLoader>());
    ResCache::Get()->RegisterLoader(MakeShared<AnimationResourceLoader>());
+   ResCache::Get()->RegisterLoader(MakeShared<TrajectoryResourceLoader>());
    ResCache::Get()->RegisterLoader(MakeShared<AnimationGraphLoader>());
    ResCache::Get()->RegisterLoader(MakeShared<ScriptResourceLoader>());
    ResCache::Get()->RegisterLoader(MakeShared<TextureResourceLoader>());

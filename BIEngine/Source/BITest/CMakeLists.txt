@@ -9,6 +9,7 @@ add_executable(BITest
     Math/Transform_UnitTest.cpp
     Math/Trigonometry_UnitTest.cpp
     Math/Vector_UnitTest.cpp
+    Movement/Trajectory_UnitTest.cpp
     Network/NetworkClient_NetworkServer_UnitTest.cpp
     StdLib/Algorithm_UnitTest.cpp
     StdLib/Array_UnitTest.cpp
