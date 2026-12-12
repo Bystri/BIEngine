@@ -74,7 +74,7 @@ public:
 
    bool Translate(ActorId, const glm::vec3&, const glm::vec3&, const StopOnContact&) override { return true; }
 
-   virtual RaycastInfo Raycast(const glm::vec3& from, const glm::vec3& to) override { return RaycastInfo(); }
+   virtual RaycastInfo Raycast(const glm::vec3& from, const glm::vec3& to, ActorId ignoredActor) override { return RaycastInfo(); }
    RaycastInfo RaycastActor(ActorId, const glm::vec3&, const glm::vec3&) override { return {}; }
    float SphereCastFraction(const glm::vec3&, const glm::vec3&, float, ActorId) override { return 1.0f; }
 
@@ -322,7 +322,7 @@ public:
    // Применить момент силы к объекту
    virtual void ApplyTorque(const glm::vec3& torque, ActorId aid) override;
 
-   virtual RaycastInfo Raycast(const glm::vec3& from, const glm::vec3& to) override;
+   virtual RaycastInfo Raycast(const glm::vec3& from, const glm::vec3& to, ActorId ignoredActor) override;
    float SphereCastFraction(const glm::vec3& from, const glm::vec3& to, float radius, ActorId ignoredActor) override;
 
    bool Translate(ActorId aid, const glm::vec3& displacement, const glm::vec3& angles, const StopOnContact& stopOnContact) override;
@@ -812,12 +812,29 @@ bool Physics3D::Translate(ActorId aid, const glm::vec3& displacement, const glm:
     return false;
 }
 
-IGamePhysics3D::RaycastInfo Physics3D::Raycast(const glm::vec3& from, const glm::vec3& to)
+IGamePhysics3D::RaycastInfo Physics3D::Raycast(const glm::vec3& from, const glm::vec3& to, ActorId ignoredActor)
 {
    const btVector3 btFrom = Vec3_to_btVector3(from);
    const btVector3 btTo = Vec3_to_btVector3(to);
 
-   btCollisionWorld::ClosestRayResultCallback closestResults(btFrom, btTo);
+   class RaycastCallback final : public btCollisionWorld::ClosestRayResultCallback {
+   public:
+      RaycastCallback(const btVector3& from, const btVector3& to, const btCollisionObject* ignored)
+         : btCollisionWorld::ClosestRayResultCallback(from, to), m_ignored(ignored)
+      {
+      }
+
+      bool needsCollision(btBroadphaseProxy* proxy) const override
+      {
+         const auto object = static_cast<const btCollisionObject*>(proxy->m_clientObject);
+         return object != m_ignored && btCollisionWorld::ClosestRayResultCallback::needsCollision(proxy);
+      }
+
+   private:
+      const btCollisionObject* m_ignored;
+   };
+   const auto ignored = ignoredActor == Actor::INVALID_ACTOR_ID ? nullptr : FindBulletRigidBody(ignoredActor);
+   RaycastCallback closestResults(btFrom, btTo, ignored);
    closestResults.m_flags |= btTriangleRaycastCallback::kF_FilterBackfaces;
 
    m_pDynamicsWorld->rayTest(btFrom, btTo, closestResults);

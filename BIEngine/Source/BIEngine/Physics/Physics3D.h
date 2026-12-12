@@ -80,7 +80,8 @@ public:
    virtual bool Translate(ActorId aid, const glm::vec3& displacement, const glm::vec3& angles,
                           const StopOnContact& stopOnContact = {}) = 0;
 
-   virtual RaycastInfo Raycast(const glm::vec3& from, const glm::vec3& to) = 0;
+   virtual RaycastInfo Raycast(const glm::vec3& from, const glm::vec3& to,
+                              ActorId ignoredActor = Actor::INVALID_ACTOR_ID) = 0;
    virtual RaycastInfo RaycastActor(ActorId actor, const glm::vec3& from, const glm::vec3& to) = 0;
    // Fraction of travel before a solid obstruction, or 1 for a clear sweep.
    virtual float SphereCastFraction(const glm::vec3& from, const glm::vec3& to, float radius, ActorId ignoredActor) = 0;
