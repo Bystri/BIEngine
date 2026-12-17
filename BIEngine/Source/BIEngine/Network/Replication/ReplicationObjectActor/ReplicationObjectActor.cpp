@@ -16,7 +16,7 @@ SharedPtr<Actor> ReplicationObjectActor::ConstructReplicatedObject(bool isMaster
       pActorData = StaticPointerCast<XmlExtraData>(ResCache::Get()->GetHandle(m_slaveActorFilePath)->GetExtra());
    }
 
-   SharedPtr<Actor> pCreatedActor = BIEngine::g_pApp->m_pGameLogic->CreateActor(pActorData->GetRootElement(), m_hasSpawnPosition ? &m_spawnPosition : nullptr);
+   SharedPtr<Actor> pCreatedActor = BIEngine::g_pApp->m_pGameLogic->CreateActor(pActorData->GetRootElement());
 
    SharedPtr<ReplicationObject> pSharedThis = SharedFromThis();
    pCreatedActor->GetComponent<NetworkReplicatedComponent>(NetworkReplicatedComponent::g_CompId).Lock()->SetReplicationObject(pSharedThis);

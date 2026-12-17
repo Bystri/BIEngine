@@ -17,12 +17,6 @@ public:
    {
    }
 
-   void SetSpawnPosition(const glm::vec3& position)
-   {
-      m_spawnPosition = position;
-      m_hasSpawnPosition = true;
-   }
-
    virtual SharedPtr<Actor> ConstructReplicatedObject(bool isMaster) override;
    virtual void DestructReplicationObject(bool isMaster) override;
 
@@ -31,8 +25,6 @@ public:
    virtual glm::vec3 GetPosition() const override;
 
 private:
-   glm::vec3 m_spawnPosition{};
-   bool m_hasSpawnPosition = false;
    String m_masterActorFilePath;
    String m_slaveActorFilePath;
 };
