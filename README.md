@@ -14,7 +14,7 @@ BIEngine - это графический движок с открытым исх
 * Менеджер ресурсов (загрузка разных типов ресурсов по названию и контроль потребляемой памяти)
 * Менеджер событий
 * Инструменты для создания мультиплеерных решений
-* Поддерживаемые языки: для расширения функционала движка: C++, для написания игровой логики: Python
+* Поддерживаемые языки: для расширения функционала движка: C++, для написания игровой логики: Luau
 * За симуляцию 2D физики отвечает [Chimpunk](https://chipmunk-physics.net/)
 * За симуляцию 3D физики отвечает [Bullet](https://github.com/bulletphysics/bullet3)
 * Объекты (актеры) состоят из компнентов для гибкого создания элементов сцены
@@ -49,9 +49,8 @@ cmake --build --preset Debug
 
 Доступны также конфигурации `Release`, `RelWithDebInfo`, `MinSizeRel` и `Retail`.
 Исполняемые файлы клиента и сервера находятся в `Game`, редактора — в `Editor`.
-Для запуска из командной строки задайте `PYTHONHOME` на папку
-`BIEngine\Source\BIEngine\3rdParty\Python310` внутри репозитория движка
-и запускайте программу из каталога её исполняемого файла.
+Поместите исходники Luau в `BIEngine/Source/BIEngine/3rdParty/luau` перед сборкой.
+Запускайте программу из каталога её исполняемого файла.
 
 ![](https://github.com/Bystri/BIEngine/blob/main/example.gif)
 	
@@ -67,7 +66,7 @@ cmake --build --preset Debug
 	* Физика 2D: [Chimpunk 7.0.3](https://chipmunk-physics.net/)
  	* Физика 3D: [Bullet 3.25](https://github.com/bulletphysics/bullet3)
 	* Шрифты для интерфейса: [FreeType 2.10.0](https://chipmunk-physics.net/)
-	* Python: [pybind11 2.10.3](https://github.com/pybind/pybind11)
+	* [Luau](https://github.com/luau-lang/luau)
 	* XML: [tinyxml2](https://github.com/leethomason/tinyxml2)
 	* ZIP: [zlib 1.2.12](http://zlib.net/)
 	

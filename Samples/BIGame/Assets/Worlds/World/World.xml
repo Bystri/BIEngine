@@ -441,5 +441,5 @@
             <Children/>
         </Actor>
     </Actors>
-    <Script preLoad="Worlds/World/world_pre_init.py" postLoad="Worlds/World/world_POST_init.py"/>
+    <Script preLoad="Worlds/World/world_pre_init.luau" postLoad="Worlds/World/world_post_init.luau"/>
 </World>

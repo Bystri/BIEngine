@@ -1,13 +1,15 @@
 ﻿#pragma once
 
 #include "BIEngine/EngineCore/BIEngine.h"
+#include "../TemplateGameName/BIEventListener.h"
+#include "BIGCEventListener.h"
+
 #include "BIEngine/Audio/SoundProcess.h"
 
 #include "../TemplateGameName/BIDebugMenuController.h"
 #include "../TemplateGameName/TemplateGameNameController.h"
 
 #include "BINetworkManagerClient.h"
-#include "BIGCScriptExports.h"
 #include "BICameraManager.h"
 #include "BIInputActiorController.h"
 

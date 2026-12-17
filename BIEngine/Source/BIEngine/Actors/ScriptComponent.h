@@ -1,6 +1,7 @@
 ﻿#pragma once
 
-#include <pybind11/pybind11.h>
+#include <lua.h>
+#include <string_view>
 
 #include "../StdLib/UniquePtr.h"
 #include "ActorComponent.h"
@@ -14,7 +15,7 @@ public:
    virtual ComponentId GetComponentId() const { return m_className; };
 
 public:
-   ScriptComponent();
+   ScriptComponent() = default;
    virtual ~ScriptComponent();
 
    virtual bool Init(tinyxml2::XMLElement* pData) override;
@@ -26,15 +27,18 @@ public:
 
    virtual tinyxml2::XMLElement* GenerateXml(tinyxml2::XMLDocument* pDoc) override;
 
-   pybind11::object GetObject();
+   bool Reload(std::string_view source);
+   void Call(const char* method, const GameTimer* timer = nullptr);
 
 private:
-   bool m_isScriptInited;
+   bool BindInstance();
+   bool m_active = false;
+   bool m_isScriptInited = false;
 
    String m_componentScriptPath;
    String m_className;
 
-   bool m_isExternalScriptUsed;
+   bool m_isExternalScriptUsed = false;
    String m_externalScriptObjVarName;
    String m_externalScriptObjPath;
    String m_externalScriptObjClass;
@@ -42,7 +46,7 @@ private:
    DynamicArray<Pair<String, float>> m_numVars;
    DynamicArray<Pair<String, String>> m_strVars;
 
-   pybind11::object m_pyObject;
+   int32_t m_reference = LUA_NOREF;
 };
 
 static UniquePtr<ActorComponent> CreateScriptComponent()

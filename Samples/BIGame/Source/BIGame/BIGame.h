@@ -1,9 +1,10 @@
 ﻿#pragma once
 
 #include "BIEngine/EngineCore/BIEngine.h"
+#include "BIEventListener.h"
+
 #include "BIEngine/StdLib/SharedPtr.h"
 
-#include "BIScriptExports.h"
 #include "BICameraManager.h"
 
 class BIGameApp : public BIEngine::GameApp {

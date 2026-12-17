@@ -426,10 +426,10 @@ void BIEditorHumanView::saveWorld()
 
    tinyxml2::XMLElement* const pScriptElement = worldDoc.NewElement("Script");
 
-   const BIEngine::String preLoadScriptPath = BIEngine::g_pApp->m_options.mainWorldResNamePath + "/world_pre_init.py";
+   const BIEngine::String preLoadScriptPath = BIEngine::g_pApp->m_options.mainWorldResNamePath + "/world_pre_init.luau";
    pScriptElement->SetAttribute("preLoad", preLoadScriptPath.CStr());
 
-   const BIEngine::String postLoadScriptPath = BIEngine::g_pApp->m_options.mainWorldResNamePath + "/world_POST_init.py";
+   const BIEngine::String postLoadScriptPath = BIEngine::g_pApp->m_options.mainWorldResNamePath + "/world_post_init.luau";
    pScriptElement->SetAttribute("postLoad", postLoadScriptPath.CStr());
 
    pWorldRootElement->LinkEndChild(pScriptElement);

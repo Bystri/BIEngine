@@ -5,7 +5,6 @@
 #include "../BIGame/BIFlyCameraSystem.h"
 
 #include "../BIGame/BIGameController.h"
-#include "BIScriptExports.h"
 #include "Widgets/TransformManipulator.h"
 
 class BIEditorApp : public BIEngine::GameApp {

@@ -1,4 +1,5 @@
 ﻿#include "GameLogic.h"
+#include "../Scripting/ScriptRuntime.h"
 
 #include "../Utilities/Logger.h"
 #include "../ProcessManager/ProcessManager.h"
@@ -72,9 +73,8 @@ bool GameLogic::LoadLevel(const String& path)
    }
 
    // Выполнения скрипта перед загрузкой уровня
-   if (preLoadScript) {
-      // Загрузки ресурсов уже автоматически исполняет скрипт, поэтому нам ничего делать не нужно
-      auto pResourceHandle = ResCache::Get()->GetHandle(preLoadScript);
+   if (preLoadScript && !ScriptRuntime::Get().Execute(preLoadScript)) {
+      return false;
    }
 
    // Загрузка актеров
@@ -97,9 +97,8 @@ bool GameLogic::LoadLevel(const String& path)
       return false;
 
    // Выполнения скрипта после загрузки уровня
-   if (postLoadScript) {
-      // Загрузки ресурсов уже автоматически исполняет скрипт, поэтому нам ничего делать не нужно
-      auto pResourceHandle = ResCache::Get()->GetHandle(postLoadScript);
+   if (postLoadScript && !ScriptRuntime::Get().Execute(postLoadScript)) {
+      return false;
    }
 
    m_bIsLevelLoaded = true;

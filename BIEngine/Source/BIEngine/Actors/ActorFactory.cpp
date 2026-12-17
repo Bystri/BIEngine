@@ -32,7 +32,7 @@ static tinyxml2::XMLElement* actorFactoryFindComponent(tinyxml2::XMLElement* com
         return candidate;
     }
 
-    // ScriptComponent uses its Python class name as its runtime component ID.
+    // ScriptComponent uses its script class name as its runtime component ID.
     auto script = value->FirstChildElement("ScriptObject");
     auto className = script ? script->Attribute("className") : nullptr;
     for (; candidate && className; candidate = candidate->NextSiblingElement(value->Name())) {

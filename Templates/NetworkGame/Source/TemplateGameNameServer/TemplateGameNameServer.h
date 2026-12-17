@@ -6,7 +6,6 @@
 #include "../TemplateGameName/BIDebugMenuController.h"
 #include "../TemplateGameName/BIFlyCameraSystem.h"
 
-#include "BIGSScriptExports.h"
 #include "BINetworkManagerServer.h"
 
 class TemplateGameNameServerApp : public BIEngine::GameApp {

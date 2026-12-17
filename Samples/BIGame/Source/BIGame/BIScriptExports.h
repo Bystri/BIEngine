@@ -1,39 +1,35 @@
 #pragma once
 
-#include <pybind11/embed.h>
-
-#include "BIEngine/Scripting/PythonStateManager.h"
-
-#include "BIEventListener.h"
+#include <lualib.h>
+#include "BIEngine/Actors/Actor.h"
+#include "BIEngine/EngineCore/GameApp.h"
+#include "BIEngine/EngineCore/GameLogic.h"
+#include "BIEngine/Scripting/ScriptRuntime.h"
 #include "Locomotion/LocomotionInfoComponent.h"
-#include "Combat/CombatStateComponent.h"
 #include "Combat/CombatControllerComponent.h"
 
-namespace py = pybind11;
-
-PYBIND11_EMBEDDED_MODULE(BIGActionEvent, m)
+inline void RegisterGameScripts()
 {
-   py::class_<EvtData_PrimaryAttack, BIEngine::BaseEventData, BIEngine::SharedPtr<EvtData_PrimaryAttack>>(m, "EvtData_PrimaryAttack")
-      .def_readonly_static("eventType", &EvtData_PrimaryAttack::sk_EventType)
-      .def("GetPlayerId", &EvtData_PrimaryAttack::GetPlayerId);
-}
-
-PYBIND11_EMBEDDED_MODULE(BIGActor, m)
-{
-   py::class_<LocomotionInfoComponent, BIEngine::ActorComponent, BIEngine::PythonStateManager::RawPtrWrapper<LocomotionInfoComponent>>(m, "LocomotionInfoComponent")
-      .def("SetCurrentDir", &LocomotionInfoComponent::SetCurrentDir)
-      .def("GetCurrentDir", &LocomotionInfoComponent::GetCurrentDir)
-      .def("SetCurrentVel", &LocomotionInfoComponent::SetCurrentVel)
-      .def("GetCurrentVel", &LocomotionInfoComponent::GetCurrentVel)
-      .def("SetInputDir", &LocomotionInfoComponent::SetInputDir)
-      .def("GetInputDir", &LocomotionInfoComponent::GetInputDir)
-      .def("SetInputVel", &LocomotionInfoComponent::SetInputVel)
-      .def("GetInputVel", &LocomotionInfoComponent::GetInputVel);
-
-   py::class_<CombatStateComponent, BIEngine::ActorComponent, BIEngine::PythonStateManager::RawPtrWrapper<CombatStateComponent>>(m, "CombatStateComponent")
-      .def("SetIsAttackInProgress", &CombatStateComponent::SetIsAttackInProgress)
-      .def("IsAttackInProgress", &CombatStateComponent::IsAttackInProgress);
-
-   py::class_<CombatControllerComponent, BIEngine::ActorComponent, BIEngine::PythonStateManager::RawPtrWrapper<CombatControllerComponent>>(m, "CombatControllerComponent")
-      .def("RequestMeleeAttack", &CombatControllerComponent::RequestMeleeAttack);
+   auto& runtime = BIEngine::ScriptRuntime::Get();
+   runtime.Register("setInputVelocity", [](lua_State* state) {
+      const auto* velocity = luaL_checkvector(state, 2);
+      const auto actor = BIEngine::g_pApp->m_pGameLogic->GetActor(luaL_checkunsigned(state, 1));
+      if (actor) {
+         auto movement = actor->GetComponent<LocomotionInfoComponent>(LocomotionInfoComponent::g_CompId).Lock();
+         if (movement) {
+            movement->SetInputVel({velocity[0], velocity[1], velocity[2]});
+         }
+      }
+      return 0;
+   });
+   runtime.Register("requestMeleeAttack", [](lua_State* state) {
+      const auto actor = BIEngine::g_pApp->m_pGameLogic->GetActor(luaL_checkunsigned(state, 1));
+      if (actor) {
+         auto combat = actor->GetComponent<CombatControllerComponent>(CombatControllerComponent::g_CompId).Lock();
+         if (combat) {
+            combat->RequestMeleeAttack();
+         }
+      }
+      return 0;
+   });
 }

@@ -18,10 +18,7 @@
 #include "../Audio/SoundLoader.h"
 #include "../ResourceCache/XmlLoader.h"
 #include "../UserInterface/HumanView.h"
-#include "../Scripting/PythonStateManager.h"
-#include "../Scripting/ScriptExports.h"
-#include "../Scripting/ScriptResource.h"
-#include "../Actors/ScriptComponent.h"
+#include "../Scripting/ScriptRuntime.h"
 
 #include <filesystem>
 #include <Windows.h>
@@ -39,8 +36,6 @@ String GetAssetsDirectory()
    return "Assets";
 }
 const char* RESOURCE_CACHE_ZIP_FILE_NAME = "Assets.zip"; // Имя архива-хранилища ресурсов для кэша
-
-const char* SCRIPT_PREINIT_FILE = "scripts/init.py";
 
 GameApp::GameApp(SharedPtr<GameLogic> pGameLogic)
    : m_pGameLogic(pGameLogic)
@@ -81,20 +76,14 @@ bool GameApp::Init()
    ResCache::Get()->RegisterLoader(MakeShared<AnimationResourceLoader>());
    ResCache::Get()->RegisterLoader(MakeShared<TrajectoryResourceLoader>());
    ResCache::Get()->RegisterLoader(MakeShared<AnimationGraphLoader>());
-   ResCache::Get()->RegisterLoader(MakeShared<ScriptResourceLoader>());
    ResCache::Get()->RegisterLoader(MakeShared<TextureResourceLoader>());
    ResCache::Get()->RegisterLoader(MakeShared<MaterialResourceLoader>());
    ResCache::Get()->RegisterLoader(MakeShared<OggResourceLoader>());
    ResCache::Get()->RegisterLoader(MakeShared<WavResourceLoader>());
 
-   // Создаем экземпляр одиночки нашей системы скриптов
-   if (!PythonStateManager::Create()) {
-      Logger::WriteLog(Logger::LogType::ERROR, "Failed to initialize Python interpreter");
+   if (!ScriptRuntime::Get().Execute("Scripts/init.luau")) {
       return false;
    }
-
-   // Загружаем скрипт инициализации Python системы. Скрипт будет выполнен во время самой загрузки ресурса, поэтомы мы игнорируем возвращаемый хэндлер.
-   ResCache::Get()->GetHandle(SCRIPT_PREINIT_FILE);
 
    m_gt.Start();
 
@@ -164,6 +153,7 @@ void GameApp::Process()
    }
 
    // Обновление логики
+   ScriptRuntime::Get().Update(m_gt.DeltaTime());
    OnUpdate(m_gt);
    // Отрисовка
    OnRender(m_gt);

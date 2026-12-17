@@ -2,7 +2,7 @@
 #include "ScriptComponent.h"
 
 #include "../EngineCore/GameApp.h"
-#include "../Scripting/PythonStateManager.h"
+#include "../Scripting/ScriptRuntime.h"
 #include "../Utilities/Logger.h"
 #include "Actor.h"
 
@@ -10,18 +10,11 @@ namespace BIEngine {
 
 const ComponentId ScriptComponent::g_CompId = "ScriptComponent";
 
-ScriptComponent::ScriptComponent()
-   : m_isScriptInited(false),
-
-     m_isExternalScriptUsed(false),
-     m_externalScriptObjVarName(),
-     m_externalScriptObjPath(),
-     m_externalScriptObjClass()
+ScriptComponent::~ScriptComponent()
 {
-}
-
-ScriptComponent::~ScriptComponent(void)
-{
+   if (m_reference != LUA_NOREF) {
+      lua_unref(ScriptRuntime::Get().State(), m_reference);
+   }
 }
 
 bool ScriptComponent::Init(tinyxml2::XMLElement* pData)
@@ -48,21 +41,11 @@ bool ScriptComponent::Init(tinyxml2::XMLElement* pData)
    }
    m_className = temp;
 
-   try {
-      auto componentModule = pybind11::module_::import(m_componentScriptPath.CStr());
-      m_pyObject = componentModule.attr("__dict__").cast<pybind11::dict>()[m_className.CStr()]().cast<pybind11::object>();
-      m_pyObject.attr("owner") = PythonStateManager::RawPtrWrapper<Actor>(GetOwner());
-   } catch (pybind11::error_already_set er) {
-      Logger::WriteLog(Logger::LogType::ERROR, String("Python error: ") + er.what());
-      return false;
-   }
-
    // читаем данные из <StringData>
    tinyxml2::XMLElement* pStringDataElement = pData->FirstChildElement("StringData");
    if (pStringDataElement) {
       for (const tinyxml2::XMLAttribute* pAttribute = pStringDataElement->FirstAttribute(); pAttribute != nullptr; pAttribute = pAttribute->Next()) {
          m_strVars.PushBack(Pair<String, String>(pAttribute->Name(), pAttribute->Value()));
-         m_pyObject.attr(pAttribute->Name()) = pAttribute->Value();
       }
    }
 
@@ -72,7 +55,6 @@ bool ScriptComponent::Init(tinyxml2::XMLElement* pData)
       for (const tinyxml2::XMLAttribute* pAttribute = pNumberDataElement->FirstAttribute(); pAttribute != nullptr; pAttribute = pAttribute->Next()) {
          const float val = Stof(pAttribute->Value());
          m_numVars.PushBack(Pair<String, float>(pAttribute->Name(), val));
-         m_pyObject.attr(pAttribute->Name()) = val;
       }
    }
 
@@ -101,89 +83,109 @@ bool ScriptComponent::Init(tinyxml2::XMLElement* pData)
       }
       m_externalScriptObjClass = temp;
 
-      try {
-         py::object classInstance = py::module::import(m_externalScriptObjPath.CStr()).attr(m_externalScriptObjClass.CStr())();
-         m_pyObject.attr(m_externalScriptObjVarName.CStr()) = classInstance;
-      } catch (pybind11::error_already_set er) {
-         Logger::WriteLog(Logger::LogType::ERROR, String("Python error: ") + er.what());
-         return false;
-      }
-
       m_isExternalScriptUsed = true;
    }
 
+   if (g_pApp->m_options.isEditorMode) {
+      return true;
+   }
+
+   return ScriptRuntime::Get().PushModule(m_componentScriptPath) && BindInstance();
+}
+
+bool ScriptComponent::Reload(std::string_view source)
+{
+   if (m_reference == LUA_NOREF || !ScriptRuntime::Get().PushComponentSource(m_componentScriptPath, source)) {
+      return false;
+   }
+   return BindInstance();
+}
+
+bool ScriptComponent::BindInstance()
+{
+   auto& runtime = ScriptRuntime::Get();
+   auto* state = runtime.State();
+   for (const auto& data : m_strVars) {
+      lua_pushstring(state, data.second.CStr());
+      lua_rawsetfield(state, -2, data.first.CStr());
+   }
+   for (const auto& data : m_numVars) {
+      lua_pushnumber(state, data.second);
+      lua_rawsetfield(state, -2, data.first.CStr());
+   }
+   if (m_isExternalScriptUsed) {
+      if (!runtime.PushModule(m_externalScriptObjPath)) {
+         lua_pop(state, 1);
+         return false;
+      }
+      lua_rawsetfield(state, -2, m_externalScriptObjVarName.CStr());
+   }
+   lua_pushunsigned(state, GetOwner()->GetId());
+   lua_rawsetfield(state, -2, "owner");
+   const int32_t next = lua_ref(state, -1);
+   lua_pop(state, 1);
+   const bool reactivate = m_active;
+   if (m_reference != LUA_NOREF) {
+      if (reactivate) {
+         Deactivate();
+      }
+      Terminate();
+      lua_unref(state, m_reference);
+   }
+   m_reference = next;
+   m_isScriptInited = false;
+   if (reactivate) {
+      Activate();
+   }
    return true;
+}
+
+void ScriptComponent::Call(const char* method, const GameTimer* timer)
+{
+   if (m_reference == LUA_NOREF || g_pApp->m_options.isEditorMode) {
+      return;
+   }
+   auto* state = ScriptRuntime::Get().State();
+   const int32_t base = lua_gettop(state);
+   lua_getref(state, m_reference);
+   lua_rawgetfield(state, -1, method);
+   if (!lua_isnil(state, -1)) {
+      lua_pushvalue(state, -2);
+      if (timer) {
+         lua_pushnumber(state, timer->DeltaTime());
+      }
+      if (lua_pcall(state, timer ? 2 : 1, 0, 0) != LUA_OK) {
+         const char* error = lua_tostring(state, -1);
+         Logger::WriteLog(Logger::LogType::ERROR, "%s.%s: %s", m_className.CStr(), method, error ? error : "Luau error");
+      }
+   }
+   lua_settop(state, base);
 }
 
 void ScriptComponent::Activate()
 {
-   if (g_pApp->m_options.isEditorMode) {
-      return;
-   }
-
    if (!m_isScriptInited) {
-      try {
-         if (py::hasattr(m_pyObject, "OnInit")) {
-            m_pyObject.attr("OnInit")();
-         }
-      } catch (pybind11::error_already_set er) {
-         Logger::WriteLog(Logger::LogType::ERROR, String("Python error while OnInit: ") + er.what());
-      }
-
+      Call("OnInit");
       m_isScriptInited = true;
    }
-   try {
-      if (py::hasattr(m_pyObject, "OnActivate")) {
-         m_pyObject.attr("OnActivate")();
-      }
-   } catch (pybind11::error_already_set er) {
-      Logger::WriteLog(Logger::LogType::ERROR, String("Python error while OnActivate: ") + er.what());
-   }
+   m_active = true;
+   Call("OnActivate");
 }
 
 void ScriptComponent::Deactivate()
 {
-   if (g_pApp->m_options.isEditorMode) {
-      return;
-   }
-
-   try {
-      if (py::hasattr(m_pyObject, "OnDeactivate")) {
-         m_pyObject.attr("OnDeactivate")();
-      }
-   } catch (pybind11::error_already_set er) {
-      Logger::WriteLog(Logger::LogType::ERROR, String("Python error while OnDeactivate: ") + er.what());
-   }
+   m_active = false;
+   Call("OnDeactivate");
 }
 
 void ScriptComponent::Terminate()
 {
-   if (g_pApp->m_options.isEditorMode) {
-      return;
-   }
-
-   try {
-      if (py::hasattr(m_pyObject, "OnTerminate")) {
-         m_pyObject.attr("OnTerminate")();
-      }
-   } catch (pybind11::error_already_set er) {
-      Logger::WriteLog(Logger::LogType::ERROR, String("Python error while OnTerminate: ") + er.what());
-   }
+   Call("OnTerminate");
 }
 
 void ScriptComponent::OnUpdate(const GameTimer& gt)
 {
-   if (g_pApp->m_options.isEditorMode) {
-      return;
-   }
-
-   try {
-      if (py::hasattr(m_pyObject, "OnUpdate")) {
-         m_pyObject.attr("OnUpdate")(gt.DeltaTime());
-      }
-   } catch (pybind11::error_already_set er) {
-      Logger::WriteLog(Logger::LogType::ERROR, String("Python error while OnUpdate: ") + er.what());
-   }
+   Call("OnUpdate", &gt);
 }
 
 tinyxml2::XMLElement* ScriptComponent::GenerateXml(tinyxml2::XMLDocument* pDoc)
@@ -225,8 +227,4 @@ tinyxml2::XMLElement* ScriptComponent::GenerateXml(tinyxml2::XMLDocument* pDoc)
    return pBaseElement;
 }
 
-pybind11::object ScriptComponent::GetObject()
-{
-   return m_pyObject;
-}
 } // namespace BIEngine

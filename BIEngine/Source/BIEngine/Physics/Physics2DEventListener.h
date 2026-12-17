@@ -101,7 +101,6 @@ public:
 };
 
 // Данное событие возникает, когда между физическими объектами возникает столкновение
-// Данное событие может быть получено внутри Python-скрипта
 class EvtData_Phys2DCollision : public BaseEventData {
    ActorId m_ActorA;
    ActorId m_ActorB;

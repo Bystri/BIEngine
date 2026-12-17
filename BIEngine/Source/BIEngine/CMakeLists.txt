@@ -6,7 +6,12 @@ endif()
 set(BIENGINE_THIRD_PARTY_DIR "${CMAKE_CURRENT_SOURCE_DIR}/3rdParty"
     CACHE PATH "Directory containing BIEngine's bundled dependencies")
 
+set(LUAU_BUILD_CLI OFF CACHE BOOL "Build Luau CLI")
+set(LUAU_BUILD_TESTS OFF CACHE BOOL "Build Luau tests")
+add_subdirectory("${BIENGINE_THIRD_PARTY_DIR}/luau" luau EXCLUDE_FROM_ALL)
+
 add_library(BIEngine)
+target_link_libraries(BIEngine PUBLIC Luau.VM PRIVATE Luau.Compiler)
 add_library(BIEngine::BIEngine ALIAS BIEngine)
 target_compile_features(BIEngine PUBLIC cxx_std_17)
 set_target_properties(BIEngine PROPERTIES
@@ -23,7 +28,7 @@ target_compile_definitions(BIEngine PRIVATE
 target_include_directories(BIEngine PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 
 foreach(include_dir IN ITEMS
-    FMOD-2.03/core/inc bullet3/src pybind11-2.10.3/include Python310/include
+    FMOD-2.03/core/inc bullet3/src
     glm tinyxml2 zlib glfw/include glad/include Chipmunk-7.0.3/include
     libogg-1.3.0/include libvorbis-1.3.2/include freetype-2.10.0/include
     assimp-5.3.1/include imgui
@@ -58,7 +63,6 @@ function(biengine_import_library name debug_path release_path)
 endfunction()
 
 biengine_import_library(FMOD FMOD-2.03/core/lib/x64/fmod_vc.lib FMOD-2.03/core/lib/x64/fmod_vc.lib)
-biengine_import_library(Python Python310/libs/python310.lib Python310/libs/python310.lib)
 biengine_import_library(GLFW glfw/x64/Debug/glfw3.lib glfw/x64/Release/glfw3.lib)
 biengine_import_library(Zlib
     zlib/contrib/vstudio/vc14/x64/ZlibStatDebug/zlibstat.lib
@@ -87,7 +91,6 @@ target_link_libraries(BIEngine PUBLIC opengl32 ws2_32)
 function(biengine_copy_runtime target)
     set(runtime_files
         "${BIENGINE_THIRD_PARTY_DIR}/FMOD-2.03/core/lib/x64/fmod.dll"
-        "${BIENGINE_THIRD_PARTY_DIR}/Python310/python310.dll"
         "${BIENGINE_THIRD_PARTY_DIR}/Chipmunk-7.0.3/src/$<IF:$<CONFIG:Debug>,Debug,Release>/chipmunk.dll"
         "${BIENGINE_THIRD_PARTY_DIR}/freetype-2.10.0/objs/x64/$<IF:$<CONFIG:Debug>,Debug,Release>/freetype.dll"
         "${BIENGINE_THIRD_PARTY_DIR}/assimp-5.3.1/build/bin/$<IF:$<CONFIG:Debug>,Debug,Release>/assimp-vc143-mt$<$<CONFIG:Debug>:d>.dll"
@@ -243,8 +246,7 @@ target_sources(BIEngine PRIVATE
     ResourceCache/ResCache.cpp
     ResourceCache/XmlLoader.cpp
     ResourceCache/ZipFile.cpp
-    Scripting/PythonStateManager.cpp
-    Scripting/ScriptResource.cpp
+    Scripting/ScriptRuntime.cpp
     StdLib/Assert.cpp
     UserInterface/HumanView.cpp
     UserInterface/UserInterface.cpp

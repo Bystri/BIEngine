@@ -56,6 +56,5 @@ foreach(target IN ITEMS TemplateGameNameClient TemplateGameNameServer BIEditor)
         VERBATIM)
     add_dependencies(${target} ${target}Assets)
     set_target_properties(${target} PROPERTIES
-        VS_DEBUGGER_WORKING_DIRECTORY "$<TARGET_FILE_DIR:${target}>"
-        VS_DEBUGGER_ENVIRONMENT "PYTHONHOME=${BIENGINE_THIRD_PARTY_DIR}/Python310")
+        VS_DEBUGGER_WORKING_DIRECTORY "$<TARGET_FILE_DIR:${target}>")
 endforeach()
