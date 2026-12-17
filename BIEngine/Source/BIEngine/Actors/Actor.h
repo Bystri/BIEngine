@@ -42,6 +42,7 @@ public:
    void Deactivate();
 
    void SetActivate(bool value);
+   bool IsActivated() const { return m_flags.Test(IS_ACTIVATED_FLAG_IDX); }
 
    void OnLevelLoaded();
 

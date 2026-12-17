@@ -1,4 +1,5 @@
 #include "ScriptRuntime.h"
+#include "ScriptExports/ScriptExportsActors.h"
 
 #include <Luau/Compiler.h>
 #include <lualib.h>
@@ -45,6 +46,7 @@ ScriptRuntime::ScriptRuntime()
    : m_state(luaL_newstate())
 {
    luaL_openlibs(m_state);
+   ActorExports::Register(m_state);
    Register("loadModule", [](lua_State* state) {
       auto& runtime = ScriptRuntime::Get();
       if (!runtime.PushModule(luaL_checkstring(state, 1), state)) {
