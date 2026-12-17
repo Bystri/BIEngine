@@ -1,4 +1,5 @@
 #include "NetworkServer.h"
+#include "PeerText.h"
 
 namespace BIEngine {
 
@@ -175,6 +176,21 @@ void NetworkServer::HandlePacketFromNewClient(InputMemoryBitStream& inputStream,
       // bad incoming packet from unknown client- we're under attack!!
       Logger::WriteErrorLog("Bad incoming packet from unknown client");
    }
+}
+
+bool NetworkServer::Kick(PeerId id, const String& reason)
+{
+   auto it = m_clientIdxToAddressMap.Find(id);
+   if (it == m_clientIdxToAddressMap.End()) {
+      return false;
+   }
+   OutputMemoryBitStream packet;
+   Serialize(packet, kKickCC);
+   Serialize(packet, id);
+   WritePeerText(packet, reason);
+   SendPacketInternal(packet, it->second.address);
+   DisconnectClient(id);
+   return true;
 }
 
 void NetworkServer::DisconnectClient(PeerId disconnectedClient)

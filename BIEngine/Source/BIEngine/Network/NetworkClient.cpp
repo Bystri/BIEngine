@@ -1,4 +1,5 @@
 #include "NetworkClient.h"
+#include "PeerText.h"
 
 namespace BIEngine {
 
@@ -121,6 +122,16 @@ void NetworkClient::ProcessPacket(BIEngine::InputMemoryBitStream& inputStream, c
    uint32_t packetType;
    BIEngine::Deserialize(inputStream, packetType);
    switch (packetType) {
+      case kKickCC: {
+         PeerId id = INVALID_PEER_ID;
+         Deserialize(inputStream, id);
+         String reason;
+         if (m_state == State::Welcomed && fromAddress == m_serverAddress && id == m_clientId && ReadPeerText(inputStream, reason)) {
+            Logger::WriteMsgLog("Disconnected by server: %s", reason.CStr());
+            HandleConnectionReset();
+         }
+         break;
+      }
       case kWelcomeCC:
          HandleWelcomePacket(inputStream);
          break;
@@ -163,8 +174,11 @@ void NetworkClient::HandleWelcomePacket(BIEngine::InputMemoryBitStream& inputStr
 
 void NetworkClient::HandleConnectionReset()
 {
-   m_serverDisconnectedCb();
    m_state = State::Disconnected;
+   while (!m_payloadPacketsToProcess.Empty()) {
+      m_payloadPacketsToProcess.Pop();
+   }
+   m_serverDisconnectedCb();
 }
 
 } // namespace BIEngine

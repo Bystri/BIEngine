@@ -115,11 +115,37 @@ public:
    {
    }
 
+   template <typename Protocol>
+   bool EnableProtocol(PeerId peerId)
+   {
+      return IsPeerRegistered(peerId) && m_protocolsManager.EnableProtocol(peerId, Protocol::sk_ProtocolType);
+   }
+
+   template <typename Protocol>
+   bool DisableProtocol(PeerId peerId)
+   {
+      return m_protocolsManager.DisableProtocol(peerId, Protocol::sk_ProtocolType);
+   }
+
+   template <typename Protocol>
+   bool IsProtocolEnabled(PeerId peerId) const
+   {
+      return m_protocolsManager.IsProtocolEnabled(peerId, Protocol::sk_ProtocolType);
+   }
+
+   void EnableAllProtocols(PeerId peerId)
+   {
+      if (IsPeerRegistered(peerId)) {
+         m_protocolsManager.EnableAllProtocols(peerId);
+      }
+   }
+
    void AddProtocol(SharedPtr<NetworkProtocol> pNetworkProtocol)
    {
       m_protocolsManager.AddProtocol(pNetworkProtocol);
    }
 
+   // New peers have no enabled protocols.
    void RegisterPeer(PeerId peerId, const GameTimer& gt, const std::function<void(const OutputMemoryBitStream&)>& sendFunc);
    void UnregisterPeer(PeerId peerId);
 

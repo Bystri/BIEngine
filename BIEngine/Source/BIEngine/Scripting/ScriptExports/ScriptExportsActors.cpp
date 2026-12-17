@@ -74,6 +74,11 @@ void RegisterType(lua_State* state, const char* name, const luaL_Reg* methods)
 
 } // namespace
 
+ActorId CheckActorId(lua_State* state, int32_t index)
+{
+   return *static_cast<const ActorId*>(luaL_checkudata(state, index, ActorType));
+}
+
 void PushActor(lua_State* state, const SharedPtr<Actor>& actor)
 {
    if (actor) {

@@ -50,6 +50,7 @@ void BINetworkManagerServer::OnClientConnected(BIEngine::PeerId clientId)
 
       m_clients[i] = clientId;
       m_networkMessagesManager.RegisterPeer(clientId, BIEngine::g_pApp->GetGameTimer(), std::bind(&BIEngine::NetworkServer::SendPacket, m_networkServer, clientId, std::placeholders::_1));
+      m_networkMessagesManager.EnableAllProtocols(clientId);
 
       BIEngine::SharedPtr<EvtData_NetPeer_Connected> pEvent = BIEngine::MakeShared<EvtData_NetPeer_Connected>(clientId);
       BIEngine::EventManager::Get()->TriggerEvent(pEvent);

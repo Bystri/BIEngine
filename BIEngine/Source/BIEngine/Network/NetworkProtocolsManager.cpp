@@ -6,50 +6,91 @@ namespace BIEngine {
 
 void NetworkProtocolsManager::AddProtocol(SharedPtr<NetworkProtocol> pNetworkProtocol)
 {
-#ifndef _RETIAL
-   for (auto& protocol : m_networkProtocols) {
-      if (protocol->GetType() == pNetworkProtocol->GetType()) {
-         Assert(false, "You are trying to add second NetworkProtocol with the same type");
+   for (const auto& entry : m_networkProtocols) {
+      if (entry.protocol->GetType() == pNetworkProtocol->GetType()) {
+         Assert(false, "Duplicate network protocol type");
          return;
       }
    }
-#endif // !_RETIAL
-
-   m_networkProtocols.PushBack(pNetworkProtocol);
+   m_networkProtocols.PushBack(Entry{pNetworkProtocol, {}});
 }
 
-void NetworkProtocolsManager::RegisterPeer(uint32_t peerId)
+bool NetworkProtocolsManager::Entry::Enable(PeerId peerId)
 {
-   for (auto& protocol : m_networkProtocols) {
-      protocol->RegisterPeer(peerId);
+   if (!peers.Insert(peerId).second) {
+      return false;
    }
+   protocol->RegisterPeer(peerId);
+   return true;
 }
 
-void NetworkProtocolsManager::UnregisterPeer(uint32_t peerId)
+bool NetworkProtocolsManager::Entry::Disable(PeerId peerId)
 {
-   for (auto& protocol : m_networkProtocols) {
-      protocol->UnregisterPeer(peerId);
+   if (peers.Erase(peerId) == 0) {
+      return false;
    }
+   protocol->UnregisterPeer(peerId);
+   return true;
 }
 
-void NetworkProtocolsManager::ReceiveMeessage(PeerId peerId, NetworkProtocolType type, InputMemoryBitStream& stream)
+bool NetworkProtocolsManager::EnableProtocol(PeerId peerId, NetworkProtocolType type)
 {
-   for (auto& protocol : m_networkProtocols) {
-      if (protocol->GetType() != type) {
-         continue;
+   for (auto& entry : m_networkProtocols) {
+      if (entry.protocol->GetType() == type) {
+         return entry.Enable(peerId);
       }
-
-      protocol->ReceiveMessage(peerId, stream);
-      return;
    }
+   return false;
+}
 
-   Assert(false, "Got message for unknown protocol's type");
+bool NetworkProtocolsManager::DisableProtocol(PeerId peerId, NetworkProtocolType type)
+{
+   for (auto& entry : m_networkProtocols) {
+      if (entry.protocol->GetType() == type) {
+         return entry.Disable(peerId);
+      }
+   }
+   return false;
+}
+
+bool NetworkProtocolsManager::IsProtocolEnabled(PeerId peerId, NetworkProtocolType type) const
+{
+   for (const auto& entry : m_networkProtocols) {
+      if (entry.protocol->GetType() == type) {
+         return entry.IsEnabled(peerId);
+      }
+   }
+   return false;
+}
+
+void NetworkProtocolsManager::EnableAllProtocols(PeerId peerId)
+{
+   for (auto& entry : m_networkProtocols) {
+      entry.Enable(peerId);
+   }
+}
+
+void NetworkProtocolsManager::UnregisterPeer(PeerId peerId)
+{
+   for (auto& entry : m_networkProtocols) {
+      entry.Disable(peerId);
+   }
+}
+
+void NetworkProtocolsManager::ReceiveMessage(PeerId peerId, NetworkProtocolType type, InputMemoryBitStream& stream)
+{
+   for (auto& entry : m_networkProtocols) {
+      if (entry.protocol->GetType() == type && entry.IsEnabled(peerId)) {
+         entry.protocol->ReceiveMessage(peerId, stream);
+         return;
+      }
+   }
 }
 
 void NetworkProtocolsManager::OnBeforePacketsSend(NetworkMessagesManager* pNetworkMessagesManager)
 {
-   for (auto& protocol : m_networkProtocols) {
-      protocol->OnBeforePacketsSend(pNetworkMessagesManager);
+   for (auto& entry : m_networkProtocols) {
+      entry.protocol->OnBeforePacketsSend(pNetworkMessagesManager);
    }
 }
 

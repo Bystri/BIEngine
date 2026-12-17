@@ -68,6 +68,21 @@ void ObjectReplicationProtocolLeader::AddObjectReplicationPOI(PeerId peerId, Sha
    info.hardRadius = hardRadius;
 }
 
+void ObjectReplicationProtocolLeader::SetReplicationFocus(PeerId peerId, ActorId actorId)
+{
+   m_relevancyInfo[peerId].focus = actorId;
+}
+
+void ObjectReplicationProtocolLeader::AddReplicationFocus(PeerId peerId, ActorId actorId)
+{
+   m_relevancyInfo[peerId].extraFoci.Insert(actorId);
+}
+
+void ObjectReplicationProtocolLeader::RemoveReplicationFocus(PeerId peerId, ActorId actorId)
+{
+   m_relevancyInfo[peerId].extraFoci.Erase(actorId);
+}
+
 void ObjectReplicationProtocolLeader::RemoveObjectReplicationPOI(PeerId peerId)
 {
    auto itr = m_relevancyInfo.Find(peerId);
@@ -86,19 +101,10 @@ void ObjectReplicationProtocolLeader::DrawDbgDiagnostics() const
    }
 
    for (const auto& info : m_relevancyInfo) {
-      if (!info.second.pActorPOI) {
-         continue;
+      for (const auto& pos : info.second.positions) {
+         BIEngine::DebugDraw::Sphere(pos, info.second.softRadius, BIEngine::COLOR_GREEN, 0.0f, false);
+         BIEngine::DebugDraw::Sphere(pos, info.second.hardRadius, BIEngine::COLOR_RED, 0.0f, false);
       }
-      const glm::vec3& pos = info.second.pActorPOI->GetComponent<BIEngine::TransformComponent>(BIEngine::TransformComponent::g_CompId).Lock()->GetPosition();
-      BIEngine::DebugDraw::Sphere(
-         pos,
-         info.second.softRadius,
-         BIEngine::COLOR_GREEN, 0.0f, false);
-
-      BIEngine::DebugDraw::Sphere(
-         pos,
-         info.second.hardRadius,
-         BIEngine::COLOR_RED, 0.0f, false);
    }
 
    ImGui::End();
@@ -173,6 +179,34 @@ void ObjectReplicationProtocolLeader::UnregisterPeer(PeerId peerId)
 
 void ObjectReplicationProtocolLeader::UpdateReplicatedObjectsState()
 {
+   // Resolve each focus once per replication tick, independently of object count.
+   for (auto& entry : m_relevancyInfo) {
+      auto& info = entry.second;
+      info.positions.Clear();
+      const auto append = [&](const SharedPtr<Actor>& actor) {
+         if (actor) {
+            if (const auto transform = actor->GetComponent<TransformComponent>(TransformComponent::g_CompId).Lock()) {
+               info.positions.PushBack(transform->GetPosition());
+               return true;
+            }
+         }
+         return false;
+      };
+      if (info.focus == Actor::INVALID_ACTOR_ID || !append(g_pApp->m_pGameLogic->GetActor(info.focus))) {
+         info.focus = Actor::INVALID_ACTOR_ID;
+         append(info.pActorPOI);
+      }
+      DynamicArray<ActorId> stale;
+      for (const auto id : info.extraFoci) {
+         if (!append(g_pApp->m_pGameLogic->GetActor(id))) {
+            stale.PushBack(id);
+         }
+      }
+      for (const auto id : stale) {
+         info.extraFoci.Erase(id);
+      }
+   }
+
     for (auto& obj : m_pReplicationObjects) {
         if (obj->GetMasterPeerId() != g_pApp->m_pGameLogic->GetNetworkManager()->GetPeerId()) {
             continue;
@@ -188,7 +222,7 @@ void ObjectReplicationProtocolLeader::UpdateReplicatedObjectsState()
 
             const bool isObjReplicatedToPoi = m_relevancyInfo[m_pPeers[i]].replicatedObjsSet.Find(objId) != m_relevancyInfo[m_pPeers[i]].replicatedObjsSet.End();
 
-            if (relInfo.pActorPOI == nullptr || !obj->IsUseRelevancy()) {
+            if (relInfo.positions.Empty() || !obj->IsUseRelevancy()) {
                 if (!isObjReplicatedToPoi) {
                     Logger::WriteMsgLog("Send replication action create of NON RELEVANCE object [NetworkId:%u] to peer [PeerId:%u]", objId, m_pPeers[i]);
 
@@ -204,8 +238,11 @@ void ObjectReplicationProtocolLeader::UpdateReplicatedObjectsState()
                 continue;
             }
 
-            const glm::vec3& poiPos = m_relevancyInfo[m_pPeers[i]].pActorPOI->GetComponent<TransformComponent>(TransformComponent::g_CompId).Lock()->GetPosition();
-            const float dist = glm::length(poiPos - obj->GetPosition()); // TODO: lengthSqr
+            const auto position = obj->GetPosition();
+            float dist = relInfo.hardRadius;
+            for (const auto& focus : relInfo.positions) {
+               dist = glm::min(dist, glm::distance(focus, position));
+            }
 
             if (!isObjReplicatedToPoi) {
                 if (dist < m_relevancyInfo[m_pPeers[i]].softRadius) {

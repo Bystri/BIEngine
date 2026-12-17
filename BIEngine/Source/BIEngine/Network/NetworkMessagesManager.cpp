@@ -11,7 +11,6 @@ void NetworkMessagesManager::RegisterPeer(PeerId peerId, const GameTimer& gt, co
    info.sendFunc = sendFunc;
 
    m_peerInfoMap.Insert(peerId, std::move(info));
-   m_protocolsManager.RegisterPeer(peerId);
 }
 
 void NetworkMessagesManager::UnregisterPeer(PeerId peerId)
@@ -40,6 +39,10 @@ void NetworkMessagesManager::SendNetworkMessage(PeerId peerId, NetworkProtocolTy
    }
 
    PeerInfo& peerInfo = peerInfoPtr->second;
+
+   if (!m_protocolsManager.IsProtocolEnabled(peerId, protocolType)) {
+      return;
+   }
 
    MessageToSend msg(peerInfo.messageId++);
 
@@ -152,7 +155,7 @@ void NetworkMessagesManager::ProcessMessages()
          uint32_t packetType;
          Deserialize(msg.GetBuffer(), packetType);
 
-         m_protocolsManager.ReceiveMeessage(peerInfo.first, packetType, msg.GetBuffer());
+         m_protocolsManager.ReceiveMessage(peerInfo.first, packetType, msg.GetBuffer());
 
          peerInfo.second.messageQueueToRead.Erase(peerInfo.second.messageQueueToRead.Begin());
       }

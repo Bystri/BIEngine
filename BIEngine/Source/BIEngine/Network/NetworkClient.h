@@ -9,6 +9,7 @@
 namespace BIEngine {
 
 class NetworkClient {
+   static constexpr uint32_t kKickCC = 'KICK';
    static const uint32_t kHelloCC = 'HELO';
    static const uint32_t kWelcomeCC = 'WLCM';
    static const uint32_t kPayloadCC = 'PYLD';

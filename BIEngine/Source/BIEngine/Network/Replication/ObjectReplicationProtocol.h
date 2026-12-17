@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../Actors/Actor.h"
 #include "../../StdLib/HashSet.h"
 #include "../../StdLib/SharedPtr.h"
 #include "../../StdLib/UniquePtr.h"
@@ -27,6 +28,9 @@ public:
    virtual const NetworkProtocolType& GetType() const override { return sk_ProtocolType; }
 
    void AddObjectReplicationPOI(PeerId peerId, SharedPtr<Actor> pActorPOI, float softRadius, float hardRadius);
+   void SetReplicationFocus(PeerId peerId, ActorId actorId);
+   void AddReplicationFocus(PeerId peerId, ActorId actorId);
+   void RemoveReplicationFocus(PeerId peerId, ActorId actorId);
    void RemoveObjectReplicationPOI(PeerId peerId);
 
    SharedPtr<ReplicationObject> GetReplicationObject(uint32_t networkId)
@@ -55,8 +59,11 @@ private:
    struct ReplicationRelevancyInfo {
       HashSet<uint32_t> replicatedObjsSet;
       SharedPtr<Actor> pActorPOI;
-      float softRadius;
-      float hardRadius;
+      ActorId focus = Actor::INVALID_ACTOR_ID;
+      HashSet<ActorId> extraFoci;
+      DynamicArray<glm::vec3> positions;
+      float softRadius = 0.0f;
+      float hardRadius = 0.0f;
    };
 
    SharedPtr<NewtworkObjectLinkingContexts> m_pLinkingContext;

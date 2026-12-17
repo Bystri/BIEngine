@@ -37,6 +37,7 @@ void BINetworkManagerClient::OnWelcomed()
       m_serverPeer,
       BIEngine::g_pApp->GetGameTimer(),
       std::bind(&BIEngine::NetworkClient::SendPacket, m_networkClient, std::placeholders::_1));
+   m_networkMessagesManager.EnableAllProtocols(m_serverPeer);
 }
 
 void BINetworkManagerClient::OnDisconnected()

@@ -18,6 +18,7 @@ class NetworkServer {
    using IntToClientMap = HashMap<PeerId, ClientEndpoint>;
    using IntToQueueMap = HashMap<PeerId, Queue<InputMemoryBitStream>>;
 
+   static constexpr uint32_t kKickCC = 'KICK';
    static const uint32_t kHelloCC = 'HELO';
    static const uint32_t kWelcomeCC = 'WLCM';
    static const uint32_t kPayloadCC = 'PYLD';
@@ -25,6 +26,7 @@ class NetworkServer {
 
 public:
    bool Init(uint16_t port, std::function<void(PeerId)>&& peerConnectedCb, std::function<void(PeerId)>&& peerDisconnectedCb);
+   bool Kick(PeerId id, const String& reason);
    bool IsClientConnected(PeerId clientId) const;
    int GetConnectedClientsNum() const { return m_addressToClientMap.Size(); }
 
