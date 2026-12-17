@@ -8,11 +8,12 @@
 #include "ObjectReplication.h"
 #include "ReplicationActionWriter.h"
 #include "NetworkObjectCreationRegistry.h"
+#include "NetworkReferenceResolver.h"
 
 namespace BIEngine {
 
 class ObjectReplicationProtocolLeader : public NetworkProtocol {
-   friend SharedPtr<ReplicationObject> ObjectReplicationCreate(uint32_t);
+   friend void ObjectReplicationCreate(SharedPtr<ReplicationObject>);
    friend void ObjectReplicationDestroy(SharedPtr<ReplicationObject>);
 
 public:
@@ -66,6 +67,7 @@ private:
    HashMap<PeerId, ReplicationRelevancyInfo> m_relevancyInfo;
 };
 
+void ObjectReplicationCreate(SharedPtr<ReplicationObject> object);
 SharedPtr<ReplicationObject> ObjectReplicationCreate(uint32_t classId);
 void ObjectReplicationDestroy(SharedPtr<ReplicationObject> pGameObject);
 
@@ -78,21 +80,23 @@ public:
    ObjectReplicationProtocolFollower();
    virtual ~ObjectReplicationProtocolFollower();
 
+   NetworkReferenceResolver& GetReferenceResolver() { return m_referenceResolver; }
    SharedPtr<ReplicationObject> GetReplicationObject(uint32_t networkId)
    {
-      return m_pLinkingContext->GetObj(networkId);
+      return m_referenceResolver.GetObject(networkId);
    }
 
    virtual const NetworkProtocolType& GetType() const override { return sk_ProtocolType; }
 
 protected:
-    virtual void ReceiveMessage(PeerId peerId, InputMemoryBitStream& stream) override;
+   void UnregisterPeer(PeerId) override { m_referenceResolver.Clear(); }
+   void ReceiveMessage(PeerId peerId, InputMemoryBitStream& stream) override;
 
 private:
    bool ProcessReplicationHeader(InputMemoryBitStream& stream);
 
 private:
-   SharedPtr<NewtworkObjectLinkingContexts> m_pLinkingContext;
+   NetworkReferenceResolver m_referenceResolver;
 };
 
 } // namespace BIEngine

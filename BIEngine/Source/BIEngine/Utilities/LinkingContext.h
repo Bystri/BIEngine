@@ -46,6 +46,13 @@ public:
       m_IdToObjectMap.Erase(id);
    }
 
+   void Clear()
+   {
+      m_IdToObjectMap.Clear();
+      m_objectToIdMap.Clear();
+      m_nextId = 0;
+   }
+
    SharedPtr<ObjectType> GetObj(uint32_t id)
    {
       auto it = m_IdToObjectMap.Find(id);

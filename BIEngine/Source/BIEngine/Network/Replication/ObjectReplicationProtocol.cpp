@@ -42,10 +42,14 @@ ObjectReplicationProtocolLeader::~ObjectReplicationProtocolLeader()
 SharedPtr<ReplicationObject> ObjectReplicationCreate(uint32_t classId)
 {
    SharedPtr<ReplicationObject> pObj = BIEngine::NetworkObjectCreationRegistry::Get().Create(classId);
+   ObjectReplicationCreate(pObj);
+   return pObj;
+}
+
+void ObjectReplicationCreate(SharedPtr<ReplicationObject> pObj)
+{
    ObjectReplicationProtocolLeader::Get()->AddReplicationObject(pObj);
    pObj->Init(g_pApp->m_pGameLogic->GetNetworkManager()->GetPeerId());
-
-   return pObj;
 }
 
 void ObjectReplicationDestroy(SharedPtr<ReplicationObject> pGameObject)
@@ -82,6 +86,9 @@ void ObjectReplicationProtocolLeader::DrawDbgDiagnostics() const
    }
 
    for (const auto& info : m_relevancyInfo) {
+      if (!info.second.pActorPOI) {
+         continue;
+      }
       const glm::vec3& pos = info.second.pActorPOI->GetComponent<BIEngine::TransformComponent>(BIEngine::TransformComponent::g_CompId).Lock()->GetPosition();
       BIEngine::DebugDraw::Sphere(
          pos,
@@ -245,7 +252,6 @@ ObjectReplicationProtocolFollower* ObjectReplicationProtocolFollower::Get()
 }
 
 ObjectReplicationProtocolFollower::ObjectReplicationProtocolFollower()
-   : m_pLinkingContext(MakeShared<NewtworkObjectLinkingContexts>())
 {
    if (g_pObjectReplicationReaderProtocol) {
       Logger::WriteErrorLog("Attempting to create two global ObjectReplicationProtocolReaders! The old one will be destroyed and overwritten with this one.\n");
@@ -281,6 +287,10 @@ bool ObjectReplicationProtocolFollower::ProcessReplicationHeader(InputMemoryBitS
       return false;
    }
 
+   if (rh.GetNetworkId() == INVALID_NETWORK_ID) {
+      return false;
+   }
+
    if (rh.GetMasterPeerId() == g_pApp->m_pGameLogic->GetNetworkManager()->GetPeerId()) {
       Logger::WriteErrorLog("ObjectReplicationProtocolFollower got update for owned entity with newtworkId %d. Update skipped.", rh.GetNetworkId());
       return true;
@@ -297,13 +307,12 @@ bool ObjectReplicationProtocolFollower::ProcessReplicationHeader(InputMemoryBitS
                break;
             }
 
-            if (m_pLinkingContext->GetObj(rh.GetNetworkId()) != nullptr)
+            if (m_referenceResolver.GetObject(rh.GetNetworkId()) != nullptr)
             {
                 Assert(false, "You are trying to create already created Network object [Id: %d]", rh.GetNetworkId());
                 break;
             }
 
-            m_pLinkingContext->AddObj(go, rh.GetNetworkId());
             go->SetNetworkId(rh.GetNetworkId());
             go->Init(rh.GetMasterPeerId());
 
@@ -311,13 +320,15 @@ bool ObjectReplicationProtocolFollower::ProcessReplicationHeader(InputMemoryBitS
             go->Read(payloadStream);
             if (payloadStream.HasReadError()) {
                Logger::WriteErrorLog("Malformed create payload for replicated object [NetworkID:%u]", rh.GetNetworkId());
+               go->Term();
+               break;
             }
-
+            m_referenceResolver.OnObjectCreated(rh.GetNetworkId(), go);
             break;
          }
       case ReplicationAction::Update:
          {
-            SharedPtr<ReplicationObject> go = m_pLinkingContext->GetObj(rh.GetNetworkId());
+            SharedPtr<ReplicationObject> go = m_referenceResolver.GetObject(rh.GetNetworkId());
 
             if (go) {
                InputMemoryBitStream payloadStream = rh.GetPayloadStream();
@@ -334,14 +345,14 @@ bool ObjectReplicationProtocolFollower::ProcessReplicationHeader(InputMemoryBitS
          {
             Logger::WriteMsgLog("Delete replicated object [NetworkID: %u]", rh.GetNetworkId());
 
-            SharedPtr<ReplicationObject> go = m_pLinkingContext->GetObj(rh.GetNetworkId());
+            SharedPtr<ReplicationObject> go = m_referenceResolver.GetObject(rh.GetNetworkId());
             if (go == nullptr)
             {
                 Assert(false, "You are trying to destroy unknown Network object [Id: %d]", rh.GetNetworkId());
                 break;
             }
+            m_referenceResolver.OnObjectDestroyed(rh.GetNetworkId());
             go->Term();
-            m_pLinkingContext->RemoveObj(go);
 
             break;
          }

@@ -205,6 +205,7 @@ target_sources(BIEngine PRIVATE
     Network/NetworkProtocol.cpp
     Network/NetworkProtocolsManager.cpp
     Network/NetworkServer.cpp
+    Network/Replication/NetworkReferenceResolver.cpp
     Network/Replication/ObjectReplicationProtocol.cpp
     Network/Replication/ReplicationActionWriter.cpp
     Network/Replication/ReplicationHeader.cpp
