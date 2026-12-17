@@ -54,6 +54,7 @@ public:
    uint64_t GetVersion() const { return m_graph->m_version; }
    void WriteDebugSnapshot(tinyxml2::XMLElement& snapshot, const Animator& animator) const;
    uint32_t GetStateId() const { return m_graph->m_states[m_state].id; }
+   float GetCurrentClipDurationSeconds() const { return m_clips[m_state]->GetDurationSeconds(); }
 
 private:
    const AnimationGraph::Transition* FindTransition(bool finished, bool endOnly) const;
