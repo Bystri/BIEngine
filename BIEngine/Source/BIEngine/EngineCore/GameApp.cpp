@@ -4,7 +4,7 @@
 #include <backends/imgui_impl_glfw.h>
 #include <backends/imgui_impl_opengl3.h>
 
-#include "../ResourceCache/ResCache.h"
+#include "../ResourceCache/ResourceFileSystem.h"
 #include "../Renderer/ShadersLoader.h"
 #include "../Renderer/ImageLoader.h"
 #include "../Renderer/TextureLoader.h"
@@ -21,8 +21,6 @@
 #include "../Scripting/ScriptRuntime.h"
 
 #include <filesystem>
-#include <Windows.h>
-#undef ERROR
 
 namespace BIEngine {
 
@@ -31,11 +29,22 @@ GameApp* g_pApp = nullptr;
 // Константы для хранилища инициализации кэша ресурсов
 const unsigned int RESOURCE_CACHE_SIZE_MB = 2 * 1024;    // Размер кэша ресурсов в Мб
 
-String GetAssetsDirectory()
+SharedPtr<ResourceFileSystem> CreateResourceFileSystem(bool useDevelopmentAssets)
 {
-   return "Assets";
+   constexpr const char* ConfigPath = "ResourceFileSystem.xml";
+   std::error_code error;
+   if (std::filesystem::exists(ConfigPath, error) || error) {
+      return ResourceFileSystem::FromConfig(ConfigPath);
+   }
+
+   auto resources = MakeShared<ResourceFileSystem>();
+   if (useDevelopmentAssets) {
+      resources->Mount(MakeShared<ResourceDirFile>("Assets"));
+   } else {
+      resources->Mount(MakeShared<ResourceZipFile>("Assets.zip"));
+   }
+   return resources;
 }
-const char* RESOURCE_CACHE_ZIP_FILE_NAME = "Assets.zip"; // Имя архива-хранилища ресурсов для кэша
 
 GameApp::GameApp(SharedPtr<GameLogic> pGameLogic)
    : m_pGameLogic(pGameLogic)
@@ -52,13 +61,8 @@ bool GameApp::Init()
    Logger::SetFrameNum(m_frameNum);
 
    // Инициализация кэша ресурсов
-   SharedPtr<IResourceFile> pZipFile;
-   if (m_options.useDevelopmentAssets)
-      pZipFile = MakeShared<ResourceDirFile>(GetAssetsDirectory());
-   else
-      pZipFile = MakeShared<ResourceZipFile>(RESOURCE_CACHE_ZIP_FILE_NAME);
-
-   if (!ResCache::Create(RESOURCE_CACHE_SIZE_MB, pZipFile)) {
+   auto resources = CreateResourceFileSystem(m_options.useDevelopmentAssets);
+   if (!resources || !ResCache::Create(RESOURCE_CACHE_SIZE_MB, resources)) {
       return false;
    }
 

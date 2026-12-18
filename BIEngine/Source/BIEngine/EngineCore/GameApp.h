@@ -8,14 +8,13 @@
 
 namespace BIEngine {
 
-String GetAssetsDirectory();
+class ResourceFileSystem;
+SharedPtr<ResourceFileSystem> CreateResourceFileSystem(bool useDevelopmentAssets);
 
 struct Options {
    String playerName;
 
-   // Указывает, использовать ли хранилище ресурсов как обычную папку, или нет
-   // То есть, если значение true - будет использована обычная папка
-   // Если значение false - архив
+   // Without ResourceFileSystem.xml, select Assets (true) or Assets.zip (false).
    bool useDevelopmentAssets = false;
    bool isEditorMode = false;
 

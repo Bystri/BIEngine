@@ -9,4 +9,5 @@ add_executable(BIEditor
 )
 
 biengine_configure_target(BIEditor)
+target_compile_definitions(BIEditor PRIVATE BIGAME_SOURCE_ASSETS="${PROJECT_SOURCE_DIR}/Assets")
 target_link_libraries(BIEditor PRIVATE BIEngine::TemplateGameName)

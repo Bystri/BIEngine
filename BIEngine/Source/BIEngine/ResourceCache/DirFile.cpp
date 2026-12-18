@@ -1,82 +1,86 @@
-﻿#include "DirFile.h"
+#include "DirFile.h"
 
 #include <filesystem>
 #include <fstream>
+#include <limits>
 
-#include "../StdLib/Algorithm.h"
+#include "ResourceKey.h"
+#include "../Utilities/Logger.h"
 
 namespace BIEngine {
 
-bool DirFile::Init(const String& resFileName)
+bool DirFile::Init(const String& root)
 {
+   namespace fs = std::filesystem;
    End();
-   m_resFileName = resFileName;
-
-   const std::filesystem::path resPath{resFileName.CStr()};
-
-   if (resPath.empty())
+   if (root.Empty()) {
+      Logger::WriteErrorLog("Empty asset directory");
       return false;
-
-   int i = 0;
-
-   for (const auto& dir_entry : std::filesystem::recursive_directory_iterator(resPath)) {
-      String path(std::filesystem::relative(dir_entry.path(), resPath).string().c_str());
-
-      // Меняем разделите директорий Windows на разделители в стиле POSIX
-      // Топорный метод, из-за того, что в POSIX системах символ '\' - является корретным символо в имени файла и мы, тем самым, можем его из-за этого переименовать
-      // TODO: если этот проект доберется до сборки под Linux, надо ограничеть этот кусок ifdefine или чем-то похожим или молится, что в CPP2X дадут возможность выбирать стиль разделителей
-      Replace(path.Begin(), path.End(), '\\', '/');
-
-      Transform(path.Begin(), path.End(), path.Begin(), [](unsigned char c) { return std::tolower(c); });
-
-      m_fileDatas.PushBack({path, static_cast<unsigned int>(dir_entry.file_size())});
-
-      m_dirContentsMap.Insert(path, i++);
    }
+   try {
+      const auto directory = fs::absolute(fs::u8path(root.CStr())).lexically_normal();
+      const fs::recursive_directory_iterator end;
+      for (fs::recursive_directory_iterator it(directory); it != end; ++it) {
+         const auto& path = it->path();
+         if (it->is_directory()) {
+            if (path.filename() == "__pycache__") {
+               it.disable_recursion_pending();
+            }
+            continue;
+         }
+         if (!it->is_regular_file() || path.extension() == ".pyc") {
+            continue;
+         }
 
+         const auto key = ResourceKey(path.lexically_relative(directory).generic_u8string().c_str());
+         const String physicalPath(path.u8string().c_str());
+         auto [existing, inserted] = m_index.Insert(key, GetNumFiles());
+         if (!inserted) {
+            Logger::WriteErrorLog("Duplicate asset '%s' in '%s' and '%s'", key.CStr(),
+                                  m_files[existing->second].physicalPath.CStr(), physicalPath.CStr());
+            End();
+            return false;
+         }
+         const auto size = it->file_size();
+         if (size >= (std::numeric_limits<int32_t>::max)()) {
+            Logger::WriteErrorLog("Asset exceeds the resource size limit: %s", physicalPath.CStr());
+            End();
+            return false;
+         }
+         m_files.PushBack({key, physicalPath, static_cast<int32_t>(size)});
+      }
+   } catch (const fs::filesystem_error& error) {
+      Logger::WriteErrorLog("Cannot mount '%s': %s", root.CStr(), error.what());
+      End();
+      return false;
+   }
    return true;
 }
 
 void DirFile::End()
 {
-   m_dirContentsMap.Clear();
+   m_index.Clear();
+   m_files.Clear();
 }
 
-String DirFile::GetFilename(int i) const
+bool DirFile::ReadFile(int32_t index, void* buffer) const
 {
-   return m_fileDatas[i].name;
-}
-
-int DirFile::GetFileLen(int i) const
-{
-   return m_fileDatas[i].size;
-}
-
-bool DirFile::ReadFile(int i, void* pBuf)
-{
-   if (pBuf == nullptr)
+   if (!buffer || index < 0 || index >= GetNumFiles()) {
       return false;
-
-   // Просто читаем весь файл в буфер
-   const String inputFilePath = m_resFileName + "/" + m_fileDatas[i].name;
-   std::ifstream inputFile(inputFilePath.CStr(), std::ifstream::binary);
-   if (inputFile.read((char*)pBuf, m_fileDatas[i].size))
-      return true;
-
-   return false;
+   }
+   const auto& file = m_files[index];
+   std::ifstream input(std::filesystem::u8path(file.physicalPath.CStr()), std::ios::binary);
+   if (!input.read(static_cast<char*>(buffer), file.size) || input.peek() != std::char_traits<char>::eof()) {
+      Logger::WriteErrorLog("Cannot read asset or size changed since indexing: %s", file.physicalPath.CStr());
+      return false;
+   }
+   return true;
 }
 
-int DirFile::Find(const String& path) const
+int32_t DirFile::Find(const String& path) const
 {
-   String lowerCasePath = path;
-   Transform(lowerCasePath.Begin(), lowerCasePath.End(), lowerCasePath.Begin(), [](unsigned char c) { return std::tolower(c); });
-
-   auto itr = m_dirContentsMap.Find(lowerCasePath);
-   if (itr == m_dirContentsMap.CEnd()) {
-      return -1;
-   }
-
-   return itr->second;
+   auto it = m_index.Find(ResourceKey(path));
+   return it == m_index.CEnd() ? -1 : it->second;
 }
 
 } // namespace BIEngine

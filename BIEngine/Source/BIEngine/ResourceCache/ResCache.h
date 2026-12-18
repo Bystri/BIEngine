@@ -38,10 +38,11 @@ public:
    virtual ~IResourceFile() {}
 
    virtual bool Open() = 0;
+   virtual String GetSourceName() const { return "resource storage"; }
    // Получить сырой размер файла, находящегося в хранилище
-   virtual int GetRawResourceSize(const const String& resName) = 0;
+   virtual int GetRawResourceSize(const String& resName) = 0;
    // Заполняет буфер неинициализированными данными ресурса
-   virtual int GetRawResource(const const String& resName, char* pBuffer) = 0;
+   virtual int GetRawResource(const String& resName, char* pBuffer) = 0;
    // Общее количество ресурсов в хранилище
    virtual int GetNumResources() const = 0;
    // Получить имя ресурса, который имеет порядковый номер num, который начинается с 0
@@ -58,40 +59,36 @@ public:
 // Zip-архив, хранящий все необходимые ресурсы для работы
 class ResourceZipFile : public IResourceFile {
 public:
-   explicit ResourceZipFile(const String resFileName)
-      : m_pZipFile(nullptr), m_resFileName(resFileName) {}
+   explicit ResourceZipFile(const String& path) : m_path(path) {}
 
-   virtual ~ResourceZipFile();
-
-   virtual bool Open();
-   virtual int GetRawResourceSize(const String& resName);
-   virtual int GetRawResource(const const String& resName, char* pBuffer);
-   virtual int GetNumResources() const;
-   virtual String GetResourceName(int num) const;
+   bool Open() override { return m_zip.Init(m_path); }
+   int32_t GetRawResourceSize(const String& resName) override;
+   int32_t GetRawResource(const String& resName, char* buffer) override;
+   int32_t GetNumResources() const override { return m_zip.GetNumFiles(); }
+   String GetResourceName(int32_t num) const override;
+   String GetSourceName() const override { return m_path; }
 
 private:
-   ZipFile* m_pZipFile;
-   String m_resFileName;
+   String m_path;
+   ZipFile m_zip;
 };
 
 // Обычная папка, хранящая все неоходимые ресурсы для работы
 // В частности нужна во время разработки игры или для редактора
 class ResourceDirFile : public IResourceFile {
 public:
-   explicit ResourceDirFile(const String resFileName)
-      : m_pDirFile(nullptr), m_resFileName(resFileName) {}
+   explicit ResourceDirFile(const String& root) : m_root(root) {}
 
-   virtual ~ResourceDirFile();
-
-   virtual bool Open();
-   virtual int GetRawResourceSize(const String& resName);
-   virtual int GetRawResource(const const String& resName, char* pBuffer);
-   virtual int GetNumResources() const;
-   virtual String GetResourceName(int num) const;
+   bool Open() override { return m_directory.Init(m_root); }
+   String GetSourceName() const override { return m_root; }
+   int32_t GetRawResourceSize(const String& resName) override;
+   int32_t GetRawResource(const String& resName, char* buffer) override;
+   int32_t GetNumResources() const override { return m_directory.GetNumFiles(); }
+   String GetResourceName(int32_t num) const override;
 
 private:
-   DirFile* m_pDirFile;
-   String m_resFileName;
+   String m_root;
+   DirFile m_directory;
 };
 
 // Содержит полные данные загруженного ресурса: размер, ссылку на буфер с данными ресурса и т.п.

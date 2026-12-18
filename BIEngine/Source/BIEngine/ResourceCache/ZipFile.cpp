@@ -1,25 +1,27 @@
 ﻿#include "ZipFile.h"
 
-#include <cctype>
-#include <iterator>
-
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <limits>
 #include <zlib.h>
-
-#include "../StdLib/Algorithm.h"
+#include "ResourceKey.h"
+#include "../StdLib/DynamicArray.h"
+#include "../StdLib/HashMap.h"
+#include "../Utilities/Logger.h"
 
 // Загрузчик ZIP-архивов. Оригинальный код пренадлежит Javier Arevalo.
 // https://www.flipcode.com/archives/Zip_File_Loader.shtml
 
 namespace BIEngine {
 
-// Basic types
-using dword = unsigned long;
-using word = unsigned short;
-using byte = unsigned char;
+namespace {
+using dword = uint32_t;
+using word = uint16_t;
 
-#pragma pack(1)
+#pragma pack(push, 1)
 
-struct ZipFile::TZipLocalHeader {
+struct TZipLocalHeader {
    enum {
       SIGNATURE = 0x04034b50,
    };
@@ -37,7 +39,7 @@ struct ZipFile::TZipLocalHeader {
    word xtraLen;  // Extra field follows filename.
 };
 
-struct ZipFile::TZipDirHeader {
+struct TZipDirHeader {
    enum {
       SIGNATURE = 0x06054b50
    };
@@ -52,7 +54,7 @@ struct ZipFile::TZipDirHeader {
    word cmntLen;
 };
 
-struct ZipFile::TZipDirFileHeader {
+struct TZipDirFileHeader {
    enum {
       SIGNATURE = 0x02014b50
    };
@@ -74,204 +76,172 @@ struct ZipFile::TZipDirFileHeader {
    word intAttr;
    dword extAttr;
    dword hdrOffset;
-
-   char* GetName() const { return (char*)(this + 1); }
-
-   char* GetExtra() const { return GetName() + fnameLen; }
-
-   char* GetComment() const { return GetExtra() + xtraLen; }
 };
+#pragma pack(pop)
 
-#pragma pack()
-
-ZipFile::ZipFile(ZipFile&& orig) noexcept
-   : m_ResFileName(orig.m_ResFileName), m_InputFile(orig.m_ResFileName.CStr()), m_pDirData(orig.m_pDirData), m_nEntries(orig.m_nEntries), m_papDir(orig.m_papDir)
+bool ReadDirectoryHeader(std::ifstream& input, TZipDirHeader& header)
 {
-   orig.m_pDirData = nullptr;
-   orig.m_papDir = nullptr;
-}
-
-ZipFile& ZipFile::operator=(ZipFile&& rhs) noexcept
-{
-   if (this != &rhs) {
-      End();
-      m_ResFileName = rhs.m_ResFileName;
-      m_InputFile.open(rhs.m_ResFileName.CStr());
-      m_pDirData = rhs.m_pDirData;
-      m_nEntries = rhs.m_nEntries;
-      m_papDir = rhs.m_papDir;
-
-      rhs.m_pDirData = nullptr;
-      rhs.m_papDir = nullptr;
+   // A ZIP comment can follow the end-of-central-directory record.
+   constexpr int64_t MaxTail = sizeof(header) + (std::numeric_limits<uint16_t>::max)();
+   input.seekg(0, std::ios::end);
+   const int64_t size = input.tellg();
+   if (size < static_cast<int64_t>(sizeof(header))) {
+      return false;
    }
-
-   return *this;
-}
-
-bool ZipFile::Init(const String& resFileName)
-{
-   End();
-   m_ResFileName = resFileName;
-
-   m_InputFile.open(resFileName.CStr(), std::ifstream::binary);
-   if (!m_InputFile.is_open())
+   const auto length = size < MaxTail ? size : MaxTail;
+   UniquePtr<char[]> tail(new char[length]);
+   input.seekg(size - length);
+   if (!input.read(tail.Get(), length)) {
       return false;
-
-   TZipDirHeader dh{};
-
-   m_InputFile.seekg(-(int)sizeof(dh), m_InputFile.end);
-   std::streampos dhOffset = m_InputFile.tellg();
-   m_InputFile.read((char*)&dh, sizeof(dh));
-
-   if (dh.sig != TZipDirHeader::SIGNATURE)
-      return false;
-
-   m_InputFile.seekg((dword)dhOffset - dh.dirSize, std::ifstream::beg);
-
-   // Allocate the data buffer, and read the whole thing.
-   m_pDirData = new char[dh.dirSize + dh.nDirEntries * sizeof(*m_papDir)]();
-   if (!m_pDirData)
-      return false;
-
-   m_InputFile.read(m_pDirData, dh.dirSize);
-
-   // Now process each entry.
-   char* pfh = m_pDirData;
-   m_papDir = (const TZipDirFileHeader**)(m_pDirData + dh.dirSize);
-
-   bool success = true;
-
-   for (int i = 0; i < dh.nDirEntries && success; i++) {
-      TZipDirFileHeader& fh = *(TZipDirFileHeader*)pfh;
-
-      // Store the address of nth file for quicker access.
-      m_papDir[i] = &fh;
-
-      // Check the directory entry integrity.
-      if (fh.sig != TZipDirFileHeader::SIGNATURE)
-         success = false;
-      else {
-         pfh += sizeof(fh);
-         pfh[fh.fnameLen] = 0;
-         String fileName(pfh);
-
-         // str to lower
-         Transform(fileName.Begin(), fileName.End(), fileName.Begin(), [](unsigned char c) { return std::tolower(c); });
-         m_ZipContentsMap[fileName] = i;
-
-         // Skip name, extra and comment fields.
-         pfh += fh.fnameLen + fh.xtraLen + fh.cmntLen;
+   }
+   for (int64_t pos = length - static_cast<int64_t>(sizeof(header)); pos >= 0; --pos) {
+      std::memcpy(&header, tail.Get() + pos, sizeof(header));
+      if (header.sig == TZipDirHeader::SIGNATURE && pos + static_cast<int64_t>(sizeof(header)) + header.cmntLen == length &&
+          static_cast<int64_t>(header.dirOffset) + header.dirSize == size - length + pos) {
+         return !header.nDisk && !header.nStartDisk && header.nDirEntries == header.totalDirEntries;
       }
    }
-   if (!success) {
-      if (m_pDirData)
-         delete[] m_pDirData;
-      m_pDirData = nullptr;
-   } else {
-      m_nEntries = dh.nDirEntries;
-   }
+   return false;
+}
+} // namespace
 
-   return success;
+struct ZipFile::Archive {
+   struct Entry {
+      String name;
+      TZipDirFileHeader header;
+   };
+
+   std::ifstream file;
+   uint32_t directoryOffset = 0;
+   DynamicArray<Entry> entries;
+   HashMap<String, int32_t> index;
+};
+
+ZipFile::ZipFile() = default;
+ZipFile::~ZipFile() = default;
+
+bool ZipFile::Init(const String& path)
+{
+   End();
+   auto archive = MakeUnique<Archive>();
+   auto& input = archive->file;
+   input.open(std::filesystem::u8path(path.CStr()), std::ios::binary);
+   TZipDirHeader directory{};
+   if (!input || !ReadDirectoryHeader(input, directory)) {
+      return false;
+   }
+   archive->directoryOffset = directory.dirOffset;
+   input.seekg(directory.dirOffset);
+   uint32_t remaining = directory.dirSize;
+   constexpr uint16_t Encrypted = 1;
+   constexpr auto MaxSize = (std::numeric_limits<int32_t>::max)();
+   for (uint32_t i = 0; i < directory.nDirEntries; ++i) {
+      TZipDirFileHeader header{};
+      if (remaining < sizeof(header) || !input.read(reinterpret_cast<char*>(&header), sizeof(header)) ||
+          header.sig != TZipDirFileHeader::SIGNATURE || !header.fnameLen || header.diskStart ||
+          (header.flag & Encrypted) || header.ucSize >= MaxSize ||
+          (header.compression != Z_NO_COMPRESSION && header.compression != Z_DEFLATED)) {
+         return false;
+      }
+      const uint32_t recordSize = sizeof(header) + header.fnameLen + header.xtraLen + header.cmntLen;
+      if (recordSize > remaining || header.hdrOffset + sizeof(TZipLocalHeader) + header.cSize > directory.dirOffset) {
+         return false;
+      }
+      remaining -= recordSize;
+      String name(header.fnameLen);
+      if (!input.read(name.Data(), header.fnameLen) || name.Find('\0') != String::NPos ||
+          !input.seekg(header.xtraLen + header.cmntLen, std::ios::cur)) {
+         return false;
+      }
+      const auto key = ResourceKey(name);
+      if (key.Back() == '/') {
+         continue;
+      }
+      if (!archive->index.Insert(key, static_cast<int32_t>(archive->entries.Size())).second) {
+         Logger::WriteErrorLog("Duplicate asset '%s' in '%s'", key.CStr(), path.CStr());
+         return false;
+      }
+      archive->entries.PushBack({key, header});
+   }
+   m_archive = std::move(archive);
+   return true;
 }
 
 void ZipFile::End()
 {
-   m_ZipContentsMap.Clear();
-   if (m_pDirData) {
-      delete[] m_pDirData;
-      m_pDirData = nullptr;
+   m_archive.Reset(nullptr);
+}
+
+int32_t ZipFile::GetNumFiles() const
+{
+   return m_archive ? static_cast<int32_t>(m_archive->entries.Size()) : 0;
+}
+
+String ZipFile::GetFilename(int32_t index) const
+{
+   return m_archive->entries[index].name;
+}
+
+int32_t ZipFile::GetFileLen(int32_t index) const
+{
+   return static_cast<int32_t>(m_archive->entries[index].header.ucSize);
+}
+
+bool ZipFile::ReadFile(int32_t index, void* buffer)
+{
+   if (!buffer || index < 0 || index >= GetNumFiles()) {
+      return false;
+   }
+   const auto& entry = m_archive->entries[index];
+   const auto& header = entry.header;
+   auto& input = m_archive->file;
+   input.clear();
+   input.seekg(header.hdrOffset);
+   TZipLocalHeader local{};
+   if (!input.read(reinterpret_cast<char*>(&local), sizeof(local)) || local.sig != TZipLocalHeader::SIGNATURE ||
+       local.compression != header.compression || local.flag != header.flag) {
+      return false;
    }
 
-   m_nEntries = 0;
-   m_InputFile.close();
-}
-
-String ZipFile::GetFilename(int i) const
-{
-   String fileName(m_papDir[i]->GetName());
-   fileName += '\0';
-   return fileName;
-}
-
-int ZipFile::GetFileLen(int i) const
-{
-   return m_papDir[i]->ucSize;
-}
-
-// Uncompress a complete file to buffer
-bool ZipFile::ReadFile(int i, void* pBuf)
-{
-   if (pBuf == nullptr)
+   // With a data descriptor the local sizes can be zero. Use the central directory.
+   const uint64_t offset = header.hdrOffset + sizeof(local) + local.fnameLen + local.xtraLen;
+   if (offset + header.cSize > m_archive->directoryOffset || !input.seekg(offset)) {
       return false;
-
-   // Quick'n dirty read, the whole file at once.
-   // Ungood if the ZIP has huge files inside
-
-   // Go to the actual file and read the local header.
-   m_InputFile.seekg(m_papDir[i]->hdrOffset, std::ifstream::beg);
-   TZipLocalHeader h{};
-
-   m_InputFile.read((char*)&h, sizeof(h));
-   if (h.sig != TZipLocalHeader::SIGNATURE)
-      return false;
-
-   // Skip extra fields
-   m_InputFile.seekg(h.fnameLen + h.xtraLen, std::ifstream::cur);
-
-   if (h.compression == Z_NO_COMPRESSION) {
-      // Simply read in raw stored data.
-      m_InputFile.read((char*)pBuf, h.cSize);
-      return true;
-   } else if (h.compression != Z_DEFLATED)
-      return false;
-
-   // Alloc compressed data buffer and read the whole stream
-   char* pcData = new char[h.cSize]();
-   if (!pcData)
-      return false;
-
-   m_InputFile.read(pcData, h.cSize);
-
-   bool ret = true;
-
-   // Setup the inflate stream.
-   z_stream stream;
-   int err;
-
-   stream.next_in = (Bytef*)pcData;
-   stream.avail_in = (uInt)h.cSize;
-   stream.next_out = (Bytef*)pBuf;
-   stream.avail_out = h.ucSize;
-   stream.zalloc = (alloc_func)0;
-   stream.zfree = (free_func)0;
-
-   // Perform inflation. wbits < 0 indicates no zlib header inside the data.
-   err = inflateInit2(&stream, -MAX_WBITS);
-   if (err == Z_OK) {
-      err = inflate(&stream, Z_FINISH);
-      inflateEnd(&stream);
-      if (err == Z_STREAM_END)
-         err = Z_OK;
-      inflateEnd(&stream);
    }
-   if (err != Z_OK)
-      ret = false;
-
-   delete[] pcData;
-   return ret;
+   if (header.compression == Z_NO_COMPRESSION) {
+      if (header.cSize != header.ucSize || !input.read(static_cast<char*>(buffer), header.ucSize)) {
+         return false;
+      }
+   } else {
+      UniquePtr<Bytef[]> compressed(new Bytef[header.cSize]);
+      if (!input.read(reinterpret_cast<char*>(compressed.Get()), header.cSize)) {
+         return false;
+      }
+      z_stream stream{};
+      stream.next_in = compressed.Get();
+      stream.avail_in = header.cSize;
+      Bytef emptyOutput{};
+      stream.next_out = header.ucSize ? static_cast<Bytef*>(buffer) : &emptyOutput;
+      stream.avail_out = header.ucSize ? header.ucSize : sizeof(emptyOutput);
+      if (inflateInit2(&stream, -MAX_WBITS) != Z_OK) {
+         return false;
+      }
+      const auto status = inflate(&stream, Z_FINISH);
+      inflateEnd(&stream);
+      if (status != Z_STREAM_END || stream.total_out != header.ucSize || stream.total_in != header.cSize) {
+         return false;
+      }
+   }
+   return crc32(0, static_cast<const Bytef*>(buffer), header.ucSize) == header.crc32;
 }
 
-int ZipFile::Find(const String& path) const
+int32_t ZipFile::Find(const String& path) const
 {
-   String lowerCasePath = path;
-   Transform(lowerCasePath.Begin(), lowerCasePath.End(), lowerCasePath.Begin(), [](unsigned char c) { return std::tolower(c); });
-
-   auto itr = m_ZipContentsMap.Find(lowerCasePath);
-   if (itr == m_ZipContentsMap.CEnd()) {
+   if (!m_archive) {
       return -1;
    }
-
-   return itr->second;
+   auto it = m_archive->index.Find(ResourceKey(path));
+   return it == m_archive->index.End() ? -1 : it->second;
 }
 
 } // namespace BIEngine

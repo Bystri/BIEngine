@@ -42,103 +42,39 @@ ResCache* ResCache::Get()
 }
 
 /***ResourceZipFile***/
-ResourceZipFile::~ResourceZipFile()
+int32_t ResourceZipFile::GetRawResourceSize(const String& resName)
 {
-   if (m_pZipFile) {
-      delete m_pZipFile;
-      m_pZipFile = nullptr;
-   }
+   const auto index = m_zip.Find(resName);
+   return index < 0 ? -1 : m_zip.GetFileLen(index);
 }
 
-bool ResourceZipFile::Open()
+int32_t ResourceZipFile::GetRawResource(const String& resName, char* buffer)
 {
-   m_pZipFile = new ZipFile;
-   if (m_pZipFile)
-      return m_pZipFile->Init(m_resFileName.CStr());
-
-   return false;
+   const auto index = m_zip.Find(resName);
+   return m_zip.ReadFile(index, buffer) ? m_zip.GetFileLen(index) : 0;
 }
 
-int ResourceZipFile::GetRawResourceSize(const String& resName)
+String ResourceZipFile::GetResourceName(int32_t num) const
 {
-   int resourceNum = m_pZipFile->Find(resName.CStr());
-   if (resourceNum == -1)
-      return -1;
-
-   return m_pZipFile->GetFileLen(resourceNum);
-}
-
-int ResourceZipFile::GetRawResource(const String& resName, char* pBuffer)
-{
-   int size = 0;
-   int resourceNum = m_pZipFile->Find(resName.CStr());
-   if (resourceNum != -1) {
-      size = m_pZipFile->GetFileLen(resourceNum);
-      m_pZipFile->ReadFile(resourceNum, pBuffer);
-   }
-   return size;
-}
-
-int ResourceZipFile::GetNumResources() const
-{
-   return (m_pZipFile == nullptr) ? 0 : m_pZipFile->GetNumFiles();
-}
-
-String ResourceZipFile::GetResourceName(int num) const
-{
-   String resName = "";
-   if (m_pZipFile != nullptr && num >= 0 && num < m_pZipFile->GetNumFiles()) {
-      resName = m_pZipFile->GetFilename(num);
-   }
-   return resName;
+   return num >= 0 && num < GetNumResources() ? m_zip.GetFilename(num) : String();
 }
 
 /***ResourceDirFile***/
-ResourceDirFile::~ResourceDirFile()
+int32_t ResourceDirFile::GetRawResourceSize(const String& resName)
 {
+   const auto index = m_directory.Find(resName);
+   return index < 0 ? -1 : m_directory.GetFileLen(index);
 }
 
-bool ResourceDirFile::Open()
+int32_t ResourceDirFile::GetRawResource(const String& resName, char* buffer)
 {
-   m_pDirFile = new DirFile;
-   if (m_pDirFile)
-      return m_pDirFile->Init(m_resFileName.CStr());
-
-   return false;
+   const auto index = m_directory.Find(resName);
+   return m_directory.ReadFile(index, buffer) ? m_directory.GetFileLen(index) : 0;
 }
 
-int ResourceDirFile::GetRawResourceSize(const String& resName)
+String ResourceDirFile::GetResourceName(int32_t num) const
 {
-   int resourceNum = m_pDirFile->Find(resName.CStr());
-   if (resourceNum == -1)
-      return -1;
-
-   return m_pDirFile->GetFileLen(resourceNum);
-}
-
-int ResourceDirFile::GetRawResource(const String& resName, char* pBuffer)
-{
-   int size = 0;
-   int resourceNum = m_pDirFile->Find(resName.CStr());
-   if (resourceNum != -1) {
-      size = m_pDirFile->GetFileLen(resourceNum);
-      m_pDirFile->ReadFile(resourceNum, pBuffer);
-   }
-   return size;
-}
-
-int ResourceDirFile::GetNumResources() const
-{
-   return (m_pDirFile == nullptr) ? 0 : m_pDirFile->GetNumFiles();
-}
-
-String ResourceDirFile::GetResourceName(int num) const
-{
-   String resName = "";
-   if (m_pDirFile != nullptr && num >= 0 && num < m_pDirFile->GetNumFiles()) {
-      resName = m_pDirFile->GetFilename(num);
-   }
-   return resName;
+   return num >= 0 && num < GetNumResources() ? m_directory.GetFilename(num) : String();
 }
 
 /***ResHandle***/
@@ -241,8 +177,14 @@ SharedPtr<ResHandle> ResCache::Load(const String& resName)
    // Если мы используем сырой файл, то он сразу занимает место в кэше. Если нет, то мы сначала выделяем под файл временную память, чтобы использовать ее для инициализации ресурса
    char* pRawBuffer = pLoader->UseRawFile() ? Allocate(allocSize) : new char[allocSize]();
 
-   if (pRawBuffer == nullptr || m_pFile->GetRawResource(resName, pRawBuffer) == 0) {
-      // Место под ресурс не может быть выделено!
+   if (!pRawBuffer) {
+      return nullptr;
+   }
+   if (m_pFile->GetRawResource(resName, pRawBuffer) == 0) {
+      delete[] pRawBuffer;
+      if (pLoader->UseRawFile()) {
+         MemoryHasBeenFreed(allocSize);
+      }
       return nullptr;
    }
 

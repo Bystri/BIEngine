@@ -243,6 +243,7 @@ target_sources(BIEngine PRIVATE
     Renderer/ImageLoader.cpp
     Renderer/TextureLoader.cpp
     Renderer/Vertex.cpp
+    ResourceCache/ResourceFileSystem.cpp
     ResourceCache/DirFile.cpp
     ResourceCache/ResCache.cpp
     ResourceCache/XmlLoader.cpp
