@@ -49,6 +49,7 @@ private:
 
    DynamicArray<SharedPtr<Actor>> m_actors;
    SharedPtr<NavMeshGenerator> m_pNavMeshGenerator;
+   SharedPtr<dtNavMesh> m_loadedMesh;
    dtNavMesh* m_pNavMesh;
    dtNavMeshQuery* m_pNavQuery;
 

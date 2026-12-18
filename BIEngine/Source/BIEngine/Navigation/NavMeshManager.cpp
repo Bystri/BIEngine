@@ -1,6 +1,8 @@
 #include "NavMeshManager.h"
 
+#include <cstring>
 #include <imgui.h>
+#include "../ResourceCache/ResCache.h"
 
 #include "NavMeshInputGeom.h"
 #include "NavSoloMeshGenerator.h"
@@ -27,6 +29,7 @@ NavMeshManager::NavMeshManager()
 
 NavMeshManager::~NavMeshManager()
 {
+   dtFreeNavMeshQuery(m_pNavQuery);
    EventManager::Get()->RemoveListener(m_handleActorAddedDelegateHandler);
    EventManager::Get()->RemoveListener(m_handleActorDestroyedDelegateHandler);
 }
@@ -65,6 +68,7 @@ struct NavMeshTileHeader {
 
 static const int NAVMESHSET_MAGIC = 'M' << 24 | 'S' << 16 | 'E' << 8 | 'T'; //'MSET';
 static const int NAVMESHSET_VERSION = 1;
+static constexpr int32_t NavQueryMaxNodes = 2048;
 
 void NavMeshManager::SaveNavMesh(const String& path)
 {
@@ -114,69 +118,63 @@ void NavMeshManager::SaveNavMesh(const String& path)
 
 void NavMeshManager::LoadNavMesh(const String& path)
 {
-
-   FILE* fp = fopen(path.CStr(), "rb");
-   if (!fp) {
+   auto* cache = ResCache::Get();
+   if (!cache->HasResource(path)) {
+      return;
+   }
+   auto handle = cache->GetHandle(path);
+   if (!handle || handle->Size() < sizeof(NavMeshSetHeader)) {
       return;
    }
 
-   // Read header.
+   const char* cursor = handle->Buffer();
+   const char* end = cursor + handle->Size();
    NavMeshSetHeader header;
-   size_t readLen = fread(&header, sizeof(NavMeshSetHeader), 1, fp);
-   if (readLen != 1) {
-      fclose(fp);
-      return;
-   }
-   if (header.magic != NAVMESHSET_MAGIC) {
-      fclose(fp);
-      return;
-   }
-   if (header.version != NAVMESHSET_VERSION) {
-      fclose(fp);
+   std::memcpy(&header, cursor, sizeof(header));
+   cursor += sizeof(header);
+   if (header.magic != NAVMESHSET_MAGIC || header.version != NAVMESHSET_VERSION ||
+       header.numTiles < 0 || header.numTiles > header.params.maxTiles) {
       return;
    }
 
-   dtNavMesh* mesh = dtAllocNavMesh();
-   if (!mesh) {
-      fclose(fp);
-      return;
-   }
-   dtStatus status = mesh->init(&header.params);
-   if (dtStatusFailed(status)) {
-      fclose(fp);
+   SharedPtr<dtNavMesh> mesh(dtAllocNavMesh(), dtFreeNavMesh);
+   if (!mesh || dtStatusFailed(mesh->init(&header.params))) {
       return;
    }
 
-   // Read tiles.
-   for (int i = 0; i < header.numTiles; ++i) {
-      NavMeshTileHeader tileHeader;
-      readLen = fread(&tileHeader, sizeof(tileHeader), 1, fp);
-      if (readLen != 1) {
-         fclose(fp);
+   for (int32_t i = 0; i < header.numTiles; ++i) {
+      NavMeshTileHeader tile;
+      if (end - cursor < sizeof(tile)) {
+         return;
+      }
+      std::memcpy(&tile, cursor, sizeof(tile));
+      cursor += sizeof(tile);
+      if (!tile.tileRef || tile.dataSize < static_cast<int32_t>(sizeof(dtMeshHeader)) || tile.dataSize > end - cursor) {
          return;
       }
 
-      if (!tileHeader.tileRef || !tileHeader.dataSize)
-         break;
-
-      unsigned char* data = (unsigned char*)dtAlloc(tileHeader.dataSize, DT_ALLOC_PERM);
-      if (!data)
-         break;
-      memset(data, 0, tileHeader.dataSize);
-      readLen = fread(data, tileHeader.dataSize, 1, fp);
-      if (readLen != 1) {
+      // Detour owns and modifies the tile, so it cannot share the cached buffer.
+      auto* data = static_cast<uint8_t*>(dtAlloc(tile.dataSize, DT_ALLOC_PERM));
+      if (!data) {
+         return;
+      }
+      std::memcpy(data, cursor, tile.dataSize);
+      cursor += tile.dataSize;
+      if (dtStatusFailed(mesh->addTile(data, tile.dataSize, DT_TILE_FREE_DATA, tile.tileRef, nullptr))) {
          dtFree(data);
-         fclose(fp);
          return;
       }
-
-      mesh->addTile(data, tileHeader.dataSize, DT_TILE_FREE_DATA, tileHeader.tileRef, 0);
    }
 
-   fclose(fp);
-
-   m_pNavMesh = mesh;
-   m_pNavQuery->init(m_pNavMesh, 2048);
+   auto* query = dtAllocNavMeshQuery();
+   if (!query || dtStatusFailed(query->init(mesh.Get(), NavQueryMaxNodes))) {
+      dtFreeNavMeshQuery(query);
+      return;
+   }
+   dtFreeNavMeshQuery(m_pNavQuery);
+   m_pNavQuery = query;
+   m_loadedMesh = mesh;
+   m_pNavMesh = mesh.Get();
 }
 
 bool NavMeshManager::BuildNavmesh()
@@ -322,7 +320,8 @@ bool NavMeshManager::generateNavmesh(const NavMeshBuildSettings& settings)
 
    if (m_pNavMeshGenerator->BuildNavmesh(settings)) {
       m_pNavMesh = m_pNavMeshGenerator->GetNavMesh();
-      m_pNavQuery->init(m_pNavMesh, 2048);
+      m_pNavQuery->init(m_pNavMesh, NavQueryMaxNodes);
+      m_loadedMesh.Reset();
 
       return true;
    }
