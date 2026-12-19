@@ -137,7 +137,6 @@ target_sources(BIEngine PRIVATE
     Actors/Physics2DComponent.cpp
     Actors/Physics3DComponent.cpp
     Actors/Physics2DTriggerComponent.cpp
-    Actors/PlayerComponent.cpp
     Actors/RenderComponent.cpp
     Actors/ScriptComponent.cpp
     Actors/SkeletonComponent.cpp

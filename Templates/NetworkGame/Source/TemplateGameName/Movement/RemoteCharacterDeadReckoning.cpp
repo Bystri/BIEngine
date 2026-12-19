@@ -1,7 +1,7 @@
 #include "RemoteCharacterDeadReckoning.h"
 
 #include "BIEngine/Actors/Actor.h"
-#include "BIEngine/Actors/PlayerComponent.h"
+#include "PlayerComponent.h"
 #include "../CharacterMovementComponent.h"
 #include "../Network/EventNetworkProtocol.h"
 #include "../PlayerManager/PlayerManager.h"
@@ -12,7 +12,7 @@ bool RemoteCharacterDeadReckoning::IsRemotePlayerOnClient(BIEngine::Actor& actor
       return false;
    }
 
-   auto player = actor.GetComponent<BIEngine::PlayerComponent>(BIEngine::PlayerComponent::g_CompId).Lock();
+   auto player = actor.GetComponent<PlayerComponent>(PlayerComponent::g_CompId).Lock();
    if (!player || PlayerManager::Get()->GetLocalPlayerId() == PlayerManager::INVALID_PLAYER_ID) {
       return false;
    }

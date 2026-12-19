@@ -23,6 +23,7 @@ add_library(TemplateGameName STATIC
     Network/HealthStateReplicationUnit.cpp
     Network/LocomotionInfoReplicationUnit.cpp
     Network/OutgoingEventHistory.cpp
+    PlayerComponent.cpp
     PlayerCommandBinderComponent.cpp
     PlayerManager/PlayerManager.cpp
 )

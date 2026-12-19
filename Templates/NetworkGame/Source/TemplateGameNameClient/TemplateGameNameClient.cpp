@@ -13,7 +13,7 @@
 #include "BIEngine/Renderer/ImageLoader.h"
 #include "BIEngine/Navigation/NavMeshManager.h"
 #include "BIEngine/Actors/TransformComponent.h"
-#include "BIEngine/Actors/PlayerComponent.h"
+#include "PlayerComponent.h"
 #include "../TemplateGameName/Network/ReplicationObjectAiDummyCharacter.h"
 #include "../TemplateGameName/Network/ReplicationObjectPlayerCharacter.h"
 #include "../TemplateGameName/Network/ReplicationObjectPlayer.h"
@@ -96,6 +96,7 @@ bool TemplateGameNameClientLogic::Init()
    m_pActorFactory->AddComponentCreator(AnimationControllerComponent::g_CompId, CreateAnimationControllerComponent);
    m_pActorFactory->AddComponentCreator(CombatAnimationComponent::g_CompId, CreateCombatAnimationComponent);
    m_pActorFactory->AddComponentCreator(HealthStateComponent::g_CompId, CreateHealthComponentComponent);
+   m_pActorFactory->AddComponentCreator(PlayerComponent::g_CompId, CreatePlayerComponent);
    m_pActorFactory->AddComponentCreator(PlayerCommandBinderComponent::g_CompId, CreatePlayerCommandBinderComponent);
    m_pActorFactory->AddComponentCreator(CharacterMovementComponent::g_CompId, CreateCharacterMovementComponent);
 
@@ -164,7 +165,7 @@ void TemplateGameNameClientLogic::NewPlayerActorDelegate(BIEngine::IEventDataPtr
 
    BIEngine::SharedPtr<BIEngine::Actor> pActor = GetActor(pCastEventData->GetActorId());
 
-   pActor->GetComponent<BIEngine::PlayerComponent>(BIEngine::PlayerComponent::g_CompId).Lock()->SetPlayerId(PlayerManager::Get()->GetLocalPlayerId());
+   pActor->GetComponent<PlayerComponent>(PlayerComponent::g_CompId).Lock()->SetPlayerId(PlayerManager::Get()->GetLocalPlayerId());
 
    m_pInputActionController->Init(PlayerManager::Get()->GetLocalPlayerId(), m_pHumanView->GetScene()->GetCamera());
    m_pCameraManager->FollowActor(pActor);

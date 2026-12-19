@@ -20,7 +20,6 @@
 #include "SkinnedMeshComponent.h"
 #include "SkeletonComponent.h"
 #include "BoneComponent.h"
-#include "PlayerComponent.h"
 #include "NetworkReplicatedComponent.h"
 #include "TagComponent.h"
 #include "../Utilities/Logger.h"
@@ -88,7 +87,6 @@ ActorFactory::ActorFactory()
    m_actorComponentCreators[SkinnedMeshComponent::g_CompId] = CreateSkinnedMeshComponent;
    m_actorComponentCreators[SkeletonComponent::g_CompId] = CreateSkeletonComponent;
    m_actorComponentCreators[BoneComponent::g_CompId] = CreateBoneComponent;
-   m_actorComponentCreators[PlayerComponent::g_CompId] = CreateBIPlayerComponent;
    m_actorComponentCreators[TagComponent::g_CompId] = []() -> UniquePtr<ActorComponent> {
       return MakeUnique<TagComponent>();
    };

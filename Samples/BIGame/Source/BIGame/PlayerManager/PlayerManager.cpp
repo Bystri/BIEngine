@@ -2,7 +2,7 @@
 
 #include "BIEngine/StdLib/Assert.h"
 #include "BIEngine/Utilities/Logger.h"
-#include "BIEngine/Actors/PlayerComponent.h"
+#include "PlayerComponent.h"
 #include "../BIEventListener.h"
 
 PlayerManager* PlayerManager::s_pSingleton = nullptr;
@@ -20,7 +20,7 @@ void Player::SetPlayableActor(BIEngine::SharedPtr<BIEngine::Actor> pActor)
       return;
    }
 
-   m_pPlayableActor->GetComponent<BIEngine::PlayerComponent>(BIEngine::PlayerComponent::g_CompId).Lock()->SetPlayerId(m_id);
+   m_pPlayableActor->GetComponent<PlayerComponent>(PlayerComponent::g_CompId).Lock()->SetPlayerId(m_id);
 
    BIEngine::SharedPtr<EvtData_PlayerActor_Created> pEvent = BIEngine::MakeShared<EvtData_PlayerActor_Created>(m_id, m_pPlayableActor->GetId());
    BIEngine::EventManager::Get()->QueueEvent(pEvent);

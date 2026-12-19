@@ -2,7 +2,7 @@
 
 #include "../TemplateGameName/BIEventListener.h"
 #include "BIEngine/Actors/NavAgentComponent.h"
-#include "BIEngine/Actors/PlayerComponent.h"
+#include "PlayerComponent.h"
 
 const BIEngine::ComponentId PlayerCommandBinderComponent::g_CompId = "PlayerCommandBinderComponent";
 
@@ -35,7 +35,7 @@ void PlayerCommandBinderComponent::HandleOnCommandCharacterInput(BIEngine::IEven
 {
    BIEngine::SharedPtr<EvtData_CharacterInput> pCastEventData = BIEngine::StaticPointerCast<EvtData_CharacterInput>(pEventData);
 
-   const uint32_t playerId = GetOwner()->GetComponent<BIEngine::PlayerComponent>(BIEngine::PlayerComponent::g_CompId).Lock()->GetPlayerId();
+   const uint32_t playerId = GetOwner()->GetComponent<PlayerComponent>(PlayerComponent::g_CompId).Lock()->GetPlayerId();
    if (playerId != pCastEventData->GetPlayerId()) {
       return;
    }

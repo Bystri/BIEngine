@@ -1,7 +1,7 @@
 #include "TemplateGameNameServer.h"
 
 #include "BIEngine/Navigation/NavMeshManager.h"
-#include "BIEngine/Actors/PlayerComponent.h"
+#include "PlayerComponent.h"
 #include "BIEngine/Actors/TransformComponent.h"
 #include "BIEngine/Graphics/WorldRenderPass.h"
 #include "BIEngine/Graphics/SkyboxGraphicsTechnique.h"
@@ -94,6 +94,7 @@ bool BIServerGameLogic::Init()
    m_pActorFactory->AddComponentCreator(CombatControllerComponent::g_CompId, CreateCombatControllerComponent);
    m_pActorFactory->AddComponentCreator(DamagableComponent::g_CompId, CreateDamagableComponentComponent);
    m_pActorFactory->AddComponentCreator(HealthStateComponent::g_CompId, CreateHealthComponentComponent);
+   m_pActorFactory->AddComponentCreator(PlayerComponent::g_CompId, CreatePlayerComponent);
    m_pActorFactory->AddComponentCreator(PlayerCommandBinderComponent::g_CompId, CreatePlayerCommandBinderComponent);
    m_pActorFactory->AddComponentCreator(CharacterMovementComponent::g_CompId, CreateCharacterMovementComponent);
 

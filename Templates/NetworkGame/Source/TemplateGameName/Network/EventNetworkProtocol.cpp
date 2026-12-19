@@ -2,7 +2,7 @@
 
 #include "BIEngine/Actors/TransformComponent.h"
 #include "BIEngine/EngineCore/GameApp.h"
-#include "BIEngine/Actors/PlayerComponent.h"
+#include "PlayerComponent.h"
 #include "../PlayerCommandBinderComponent.h"
 #include "../Locomotion/LocomotionInfoComponent.h"
 #include "../Movement/CharacterMovementReconciler.h"
@@ -247,7 +247,7 @@ void EventProtocolFollower::ReceiveMessage(BIEngine::PeerId peerId, BIEngine::In
       if (eventType == EvtData_CharacterInput::sk_EventType) {
          auto actor = itr->playerActor.Lock();
          auto input = BIEngine::StaticPointerCast<EvtData_CharacterInput>(pEvent);
-         if (!actor || actor->GetComponent<BIEngine::PlayerComponent>(BIEngine::PlayerComponent::g_CompId).Lock()->GetPlayerId() != input->GetPlayerId()) {
+         if (!actor || actor->GetComponent<PlayerComponent>(PlayerComponent::g_CompId).Lock()->GetPlayerId() != input->GetPlayerId()) {
             --eventCount;
             continue;
          }
