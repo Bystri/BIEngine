@@ -32,7 +32,11 @@ void ReplicationHeader::Write(OutputMemoryBitStream& stream) const
    Serialize(stream, GetClassId());
 
    OutputMemoryBitStream payloadStream;
-   m_pReplicationObject->Write(payloadStream, m_replicationAction == ReplicationAction::Create);
+   const bool initial = m_replicationAction == ReplicationAction::Create;
+   if (initial) {
+      m_pReplicationObject->WriteCreationData(payloadStream);
+   }
+   m_pReplicationObject->Write(payloadStream, initial);
 
    const uint32_t payloadBitCount = payloadStream.GetBitLength();
    Serialize(stream, payloadBitCount);

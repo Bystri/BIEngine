@@ -250,6 +250,7 @@ target_sources(BIEngine PRIVATE
     ResourceCache/ZipFile.cpp
     Scripting/ScriptRuntime.cpp
     Scripting/ScriptExports/ScriptExportsActors.cpp
+    Scripting/ScriptExports/ScriptExportsNetwork.cpp
     StdLib/Assert.cpp
     UserInterface/HumanView.cpp
     UserInterface/UserInterface.cpp

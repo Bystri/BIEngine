@@ -33,6 +33,11 @@ public:
       m_masterPeerId = masterPeerId;
    }
 
+   // Only the Create payload carries this prefix. Decode it before Init constructs the local object.
+   virtual void WriteCreationData(OutputMemoryBitStream&) const {}
+   virtual bool ReadCreationData(InputMemoryBitStream&) { return true; }
+
+   virtual bool IsInitialized() const { return true; }
    virtual void Term() {}
 
    void SetNetworkId(uint32_t networkId)
@@ -83,11 +88,16 @@ public:
 
       const bool isCurrentPeerMaster = masterPeerId == g_pApp->m_pGameLogic->GetNetworkManager()->GetPeerId();
       m_pReplicatedObject = ConstructReplicatedObject(isCurrentPeerMaster);
+      if (!m_pReplicatedObject) {
+         return;
+      }
 
       for (int i = 0; i < m_replicationUnits.Size(); ++i) {
          m_replicationUnits[i]->Init(this, m_pReplicatedObject);
       }
    }
+
+   bool IsInitialized() const override { return m_pReplicatedObject != nullptr; }
 
    virtual void Term() override
    {
@@ -141,9 +151,14 @@ protected:
    virtual SharedPtr<ReplicatedObject> ConstructReplicatedObject(bool isMaster) = 0;
    virtual void DestructReplicationObject(bool isMaster) = 0;
 
-private:
    static constexpr int MAX_REPLICATION_UNITS = 32;
 
+   void SetReplicationUnits(ReplicationUnitArray units)
+   {
+      m_replicationUnits = std::move(units);
+   }
+
+private:
    Bitset<MAX_REPLICATION_UNITS> m_isDirtyMask;
 
    ReplicationUnitArray m_replicationUnits;

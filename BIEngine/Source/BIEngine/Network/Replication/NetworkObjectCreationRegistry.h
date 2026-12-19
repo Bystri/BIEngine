@@ -18,7 +18,7 @@ public:
    }
 
 private:
-   NetworkObjectCreationRegistry() {}
+   NetworkObjectCreationRegistry();
 
    HashMap<uint32_t, GameObjectCreationFunc> m_nameToGameObjectCreationFunctionMap;
 };

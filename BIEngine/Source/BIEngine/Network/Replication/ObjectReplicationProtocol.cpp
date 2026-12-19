@@ -1,4 +1,5 @@
 #include "ObjectReplicationProtocol.h"
+#include "ReplicationObjectActor/ReplicationObjectActor.h"
 
 #include <imgui.h>
 
@@ -7,6 +8,11 @@
 #include "../../Actors/TransformComponent.h"
 
 namespace BIEngine {
+
+NetworkObjectCreationRegistry::NetworkObjectCreationRegistry()
+{
+   Register<XmlReplicationObjectActor>(XmlReplicationObjectActor::sk_ClassType);
+}
 
 const NetworkProtocolType ObjectReplicationProtocolLeader::sk_ProtocolType(0x23d7aeaa);
 const NetworkProtocolType ObjectReplicationProtocolFollower::sk_ProtocolType(0x23d7aeaa);
@@ -42,14 +48,20 @@ ObjectReplicationProtocolLeader::~ObjectReplicationProtocolLeader()
 SharedPtr<ReplicationObject> ObjectReplicationCreate(uint32_t classId)
 {
    SharedPtr<ReplicationObject> pObj = BIEngine::NetworkObjectCreationRegistry::Get().Create(classId);
+   if (!pObj) {
+      return nullptr;
+   }
    ObjectReplicationCreate(pObj);
-   return pObj;
+   return pObj->IsInitialized() ? pObj : nullptr;
 }
 
 void ObjectReplicationCreate(SharedPtr<ReplicationObject> pObj)
 {
    ObjectReplicationProtocolLeader::Get()->AddReplicationObject(pObj);
    pObj->Init(g_pApp->m_pGameLogic->GetNetworkManager()->GetPeerId());
+   if (!pObj->IsInitialized()) {
+      ObjectReplicationProtocolLeader::Get()->DestroyReplicationObject(pObj);
+   }
 }
 
 void ObjectReplicationDestroy(SharedPtr<ReplicationObject> pGameObject)
@@ -351,9 +363,16 @@ bool ObjectReplicationProtocolFollower::ProcessReplicationHeader(InputMemoryBitS
             }
 
             go->SetNetworkId(rh.GetNetworkId());
+            auto payloadStream = rh.GetPayloadStream();
+            if (!go->ReadCreationData(payloadStream) || payloadStream.HasReadError()) {
+               Logger::WriteErrorLog("Invalid creation data [NetworkID:%u]", rh.GetNetworkId());
+               break;
+            }
             go->Init(rh.GetMasterPeerId());
+            if (!go->IsInitialized()) {
+               break;
+            }
 
-            InputMemoryBitStream payloadStream = rh.GetPayloadStream();
             go->Read(payloadStream);
             if (payloadStream.HasReadError()) {
                Logger::WriteErrorLog("Malformed create payload for replicated object [NetworkID:%u]", rh.GetNetworkId());
@@ -385,7 +404,7 @@ bool ObjectReplicationProtocolFollower::ProcessReplicationHeader(InputMemoryBitS
             SharedPtr<ReplicationObject> go = m_referenceResolver.GetObject(rh.GetNetworkId());
             if (go == nullptr)
             {
-                Assert(false, "You are trying to destroy unknown Network object [Id: %d]", rh.GetNetworkId());
+                // Creation may have been rejected because the local definition was unavailable.
                 break;
             }
             m_referenceResolver.OnObjectDestroyed(rh.GetNetworkId());
