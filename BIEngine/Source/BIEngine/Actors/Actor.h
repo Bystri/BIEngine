@@ -14,7 +14,7 @@ namespace BIEngine {
 using ActorId = unsigned long;
 
 // Объект, который является главным дейтсвующим механизмом на сцене. Основные его свойства задаются с помощью компонентов, которые описываются в XML-файле актера
-class Actor {
+class Actor : public EnableSharedFromThis<Actor> {
    friend class ActorFactory;
 
    using ActorComponents = HashMap<ComponentId, SharedPtr<ActorComponent>>;

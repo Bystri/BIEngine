@@ -22,6 +22,7 @@
 #include "BoneComponent.h"
 #include "PlayerComponent.h"
 #include "NetworkReplicatedComponent.h"
+#include "TagComponent.h"
 #include "../Utilities/Logger.h"
 #include "../EngineCore/GameApp.h"
 
@@ -88,6 +89,9 @@ ActorFactory::ActorFactory()
    m_actorComponentCreators[SkeletonComponent::g_CompId] = CreateSkeletonComponent;
    m_actorComponentCreators[BoneComponent::g_CompId] = CreateBoneComponent;
    m_actorComponentCreators[PlayerComponent::g_CompId] = CreateBIPlayerComponent;
+   m_actorComponentCreators[TagComponent::g_CompId] = []() -> UniquePtr<ActorComponent> {
+      return MakeUnique<TagComponent>();
+   };
    m_actorComponentCreators[NetworkReplicatedComponent::g_CompId] = CreateNetworkReplicationComponent;
 }
 
@@ -285,7 +289,9 @@ void ActorFactory::ModifyActor(SharedPtr<Actor> pActor, tinyxml2::XMLElement* ov
          pComponent = CreateComponent(pActor, pNode);
          if (pComponent) {
             pActor->AddComponent(pComponent);
-            pComponent->Activate();
+            if (pActor->IsActivated()) {
+               pComponent->Activate();
+            }
          }
       }
    }

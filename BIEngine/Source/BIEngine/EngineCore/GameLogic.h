@@ -2,6 +2,7 @@
 
 #include "../StdLib/SharedPtr.h"
 #include "../Actors/ActorFactory.h"
+#include "../Actors/TagManager.h"
 #include "../UserInterface/HumanView.h"
 #include "../Physics/Physics2D.h"
 #include "../Physics/Physics3D.h"
@@ -58,6 +59,8 @@ public:
 
    int GetNumActors() const { return m_actors.Size(); };
 
+   TagManager& GetTagManager() { return m_tagManager; }
+
    const ActorMap& GetActors() const { return m_actors; }
 
    // Обработчики событий устройств ввода
@@ -77,6 +80,7 @@ protected:
 
    GameViewList m_gameViews;
 
+   TagManager m_tagManager;
    ActorMap m_actors;
    ActorFactory* m_pActorFactory;
 
@@ -85,5 +89,7 @@ protected:
    UniquePtr<NetworkManager> m_pNetworkManager;
    UniquePtr<NavWorld> m_pNavWorld;
 };
+
+extern GameLogic* g_pGameLogic;
 
 } // namespace BIEngine

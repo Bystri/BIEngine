@@ -25,6 +25,7 @@
 namespace BIEngine {
 
 GameApp* g_pApp = nullptr;
+GameLogic* g_pGameLogic = nullptr;
 
 // Константы для хранилища инициализации кэша ресурсов
 const unsigned int RESOURCE_CACHE_SIZE_MB = 2 * 1024;    // Размер кэша ресурсов в Мб
@@ -50,10 +51,15 @@ GameApp::GameApp(SharedPtr<GameLogic> pGameLogic)
    : m_pGameLogic(pGameLogic)
 {
    g_pApp = this;
+   g_pGameLogic = m_pGameLogic.Get();
 }
 
 GameApp::~GameApp()
 {
+   if (g_pApp == this) {
+      g_pGameLogic = nullptr;
+      g_pApp = nullptr;
+   }
 }
 
 bool GameApp::Init()

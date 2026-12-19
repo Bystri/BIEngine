@@ -1,5 +1,6 @@
 add_executable(BITest
     Actors/ActorPrefab_UnitTest.cpp
+    Actors/TagComponent_UnitTest.cpp
     Actors/TransformComponent_UnitTest.cpp
     Graphics/AnimationSampler_UnitTest.cpp
     Graphics/AnimationGraph_UnitTest.cpp

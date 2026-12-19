@@ -126,6 +126,8 @@ target_sources(BIEngine PRIVATE
     Debug/AnimationGraphDebug.cpp
     Actors/Actor.cpp
     Actors/ActorFactory.cpp
+    Actors/TagManager.cpp
+    Actors/TagComponent.cpp
     Actors/AnimationComponent.cpp
     Actors/BoneComponent.cpp
     Actors/LightComponent.cpp
