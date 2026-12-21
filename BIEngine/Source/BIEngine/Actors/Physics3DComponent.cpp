@@ -229,11 +229,13 @@ void Physics3DComponent::Activate()
    creationParams.isTrigger = m_isTrigger;
 
    m_gamePhysics->AddShapes(m_shapes, creationParams);
+   m_bodyActive = true;
 }
 
 void Physics3DComponent::Deactivate()
 {
    m_gamePhysics->RemoveActor(GetOwner()->GetId());
+   m_bodyActive = false;
 }
 
 tinyxml2::XMLElement* Physics3DComponent::GenerateXml(tinyxml2::XMLDocument* pDoc)

@@ -21,6 +21,7 @@ public:
 
    virtual tinyxml2::XMLElement* GenerateXml(tinyxml2::XMLDocument* pDoc) override;
 
+   bool IsBodyActive() const { return m_bodyActive; }
    IGamePhysics3D::BodyType GetBodyType() const { return m_bodyType; };
 
    void ApplyForce(const glm::vec3& direction);
@@ -41,6 +42,7 @@ protected:
    String m_material;
 
    bool m_isTrigger;
+   bool m_bodyActive = false;
 
    glm::vec3 m_angularFactor;
 
